@@ -1,0 +1,13 @@
+{
+  "name": "ticketjc-backend",
+  "version": "1.0.0",
+  "description": "Backend en Node.js y Express con persistencia JSON para TicketJC",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}

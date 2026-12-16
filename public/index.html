@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketJC — Portal de Incidencias</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page">
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner">
+      <div class="site-header__brand-group">
+        <a class="brand" id="brand-home-link" href="#inicio" data-view="home">
+          <img
+            class="brand__logo"
+            id="brand-logo"
+            src="assets/logo-ticketjc.png"
+            alt="Isotipo TicketJC"
+            width="28"
+            height="28"
+          />
+          <span class="brand__name">TicketJC</span>
+        </a>
+
+        <nav class="main-nav" id="desktop-nav" aria-label="Navegación principal">
+          <ul class="main-nav__list">
+            <li class="main-nav__item">
+              <a class="main-nav__link" id="nav-home" href="#inicio" data-view="home">Inicio</a>
+            </li>
+            <li class="main-nav__item">
+              <a class="main-nav__link main-nav__link--active" id="nav-tickets" href="#mis-tickets" data-view="tickets" aria-current="page">Mis Tickets</a>
+            </li>
+            <li class="main-nav__item">
+              <a class="main-nav__link" id="nav-help" href="#centro-de-ayuda" data-view="help">Centro de Ayuda</a>
+            </li>
+            <li class="main-nav__item" id="desktop-nav-technician-item" hidden>
+              <a class="main-nav__link" id="nav-technician" href="#bandeja-soporte" data-view="technician">Bandeja Soporte</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="site-header__actions">
+        <form class="global-search" id="global-search-form" role="search" aria-label="Buscar en el portal">
+          <span class="global-search__icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <label class="sr-only" for="global-search-input">Buscar tickets o guías</label>
+          <input
+            class="global-search__input"
+            id="global-search-input"
+            type="search"
+            placeholder="Buscar..."
+            autocomplete="off"
+          />
+        </form>
+
+        <button
+          class="icon-button"
+          id="help-button"
+          type="button"
+          aria-label="Abrir Centro de Ayuda"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
+        <div class="header-popover-group" id="notifications-wrapper">
+          <button
+            class="icon-button"
+            id="notifications-button"
+            type="button"
+            aria-label="Notificaciones"
+            aria-expanded="false"
+            aria-controls="notifications-popover"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notifications-badge" id="notifications-badge" hidden>0</span>
+          </button>
+
+          <div
+            class="notifications-popover"
+            id="notifications-popover"
+            role="region"
+            aria-label="Notificaciones recientes"
+            hidden
+          >
+            <div class="notifications-popover__header">
+              <h2 class="notifications-popover__title" id="notifications-popover-title">Notificaciones</h2>
+              <button class="link-button" id="mark-all-read-btn" type="button">Marcar como leídas</button>
+            </div>
+            <div class="notifications-popover__list" id="notifications-list"></div>
+            <div class="empty-state empty-state--compact" id="notifications-empty-state" hidden>
+              <p class="empty-state__title" id="notifications-empty-title">Sin avisos</p>
+              <p class="empty-state__description" id="notifications-empty-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-popover-group" id="user-profile-wrapper">
+          <button
+            class="user-profile"
+            id="user-profile-trigger"
+            type="button"
+            aria-expanded="false"
+            aria-controls="user-profile-menu"
+          >
+            <img
+              class="user-profile__avatar"
+              id="user-profile-avatar"
+              src="assets/avatar-usuario.jpg"
+              alt="Foto de perfil"
+              width="32"
+              height="32"
+            />
+            <span class="user-profile__name" id="user-profile-name">Usuario</span>
+            <span class="user-profile__chevron" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <div
+            class="profile-menu"
+            id="user-profile-menu"
+            role="region"
+            aria-label="Perfil y preferencias de usuario"
+            hidden
+          >
+            <div class="profile-menu__identity">
+              <p class="profile-menu__name" id="profile-menu-name"></p>
+              <p class="profile-menu__meta" id="profile-menu-department"></p>
+              <p class="profile-menu__meta" id="profile-menu-email"></p>
+            </div>
+
+            <div class="profile-menu__section">
+              <p class="profile-menu__section-title" id="profile-preferences-title">Preferencias de avisos</p>
+              <label class="profile-menu__option" for="pref-notify-replies">
+                <input type="checkbox" id="pref-notify-replies" name="notifyReplies" />
+                <span>Avisar cuando un técnico responda</span>
+              </label>
+              <label class="profile-menu__option" for="pref-notify-status">
+                <input type="checkbox" id="pref-notify-status" name="notifyStatus" />
+                <span>Avisar al cambiar el estado del ticket</span>
+              </label>
+            </div>
+
+            <div class="profile-menu__footer">
+              <button class="profile-menu__logout" id="logout-button" type="button">Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-main" id="main-content">
+    <div class="portal-main__container" id="portal-main-container">
+      <!-- Vista 1: Inicio -->
+      <section class="home-section" id="home-section" aria-labelledby="home-page-title" hidden>
+        <div class="page-header" id="home-page-header">
+          <div>
+            <h1 class="page-header__title" id="home-page-title">Inicio</h1>
+            <p class="page-header__subtitle" id="home-greeting"></p>
+          </div>
+          <button
+            class="btn btn--primary"
+            id="home-new-ticket-btn"
+            type="button"
+            aria-controls="create-ticket-modal"
+            aria-expanded="false"
+          >
+            <span aria-hidden="true">+</span>
+            <span>Nuevo Ticket</span>
+          </button>
+        </div>
+
+        <div class="home-grid" id="home-grid">
+          <article class="home-card" id="home-quick-actions-card">
+            <h2 class="home-card__title" id="home-quick-actions-title">Accesos rápidos</h2>
+            <div class="quick-actions" id="quick-actions-list"></div>
+          </article>
+
+          <article class="home-card" id="home-activity-card">
+            <h2 class="home-card__title" id="home-activity-title">Actividad y avisos recientes</h2>
+            <div class="activity-list" id="home-activity-list"></div>
+            <div class="empty-state empty-state--compact" id="home-activity-empty" hidden>
+              <p class="empty-state__title" id="home-activity-empty-title">Sin actividad reciente</p>
+              <p class="empty-state__description" id="home-activity-empty-text"></p>
+            </div>
+          </article>
+
+          <article class="home-card home-card--full" id="home-coverage-card">
+            <h2 class="home-card__title" id="home-coverage-title">Horarios y cobertura de soporte por categoría</h2>
+            <div class="coverage-list" id="support-coverage-list"></div>
+            <div class="empty-state empty-state--compact" id="support-coverage-empty" hidden>
+              <p class="empty-state__title" id="support-coverage-empty-title">Cobertura no disponible</p>
+              <p class="empty-state__description" id="support-coverage-empty-text"></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Vista 2: Mis Tickets (Usuario final) -->
+      <section class="tickets-view" id="tickets-view" aria-labelledby="tickets-page-title">
+        <div class="page-header" id="tickets-page-header">
+          <div>
+            <h1 class="page-header__title" id="tickets-page-title">Mis Incidencias</h1>
+            <p class="page-header__subtitle" id="tickets-page-subtitle">Gestión y seguimiento de tus tickets de soporte</p>
+          </div>
+          <button
+            class="btn btn--primary"
+            id="open-create-ticket-btn"
+            type="button"
+            aria-controls="create-ticket-modal"
+            aria-expanded="false"
+          >
+            <span aria-hidden="true">+</span>
+            <span>Nuevo Ticket</span>
+          </button>
+        </div>
+
+        <section class="kpi-section" id="kpi-section" aria-label="Resumen de estado de incidencias">
+          <div class="kpi-grid" id="kpi-grid">
+            <article class="kpi-card kpi-card--highlight" id="kpi-card-open">
+              <p class="kpi-card__label">Abiertos</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="kpi-open-count">0</p>
+            </article>
+            <article class="kpi-card kpi-card--highlight" id="kpi-card-in-progress">
+              <p class="kpi-card__label">En curso</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="kpi-in-progress-count">0</p>
+            </article>
+            <article class="kpi-card kpi-card--highlight" id="kpi-card-waiting">
+              <p class="kpi-card__label">Esperando respuesta</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="kpi-waiting-count">0</p>
+            </article>
+            <article class="kpi-card" id="kpi-card-resolved">
+              <p class="kpi-card__label">Resueltos</p>
+              <p class="kpi-card__value" id="kpi-resolved-count">0</p>
+            </article>
+          </div>
+        </section>
+
+        <div class="workspace" id="user-workspace">
+          <section class="ticket-list-panel" id="ticket-list-panel" aria-label="Listado de incidencias">
+            <div class="filters-toolbar" id="filters-toolbar">
+              <div class="search-box" id="ticket-search-box">
+                <span class="search-box__icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <label class="sr-only" for="ticket-search-input">Buscar por ID o asunto</label>
+                <input
+                  class="search-box__input"
+                  id="ticket-search-input"
+                  type="search"
+                  placeholder="Buscar por ID o asunto..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="filter-controls" id="filter-controls">
+                <label class="sr-only" for="filter-category">Filtrar por categoría</label>
+                <select class="filter-select" id="filter-category" name="category">
+                  <option value="">Categoría</option>
+                </select>
+
+                <label class="sr-only" for="filter-priority">Filtrar por prioridad</label>
+                <select class="filter-select" id="filter-priority" name="priority">
+                  <option value="">Prioridad</option>
+                </select>
+
+                <button
+                  class="filter-btn"
+                  id="more-filters-btn"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="advanced-filters-panel"
+                >
+                  <span aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                    </svg>
+                  </span>
+                  <span>Filtrar</span>
+                </button>
+              </div>
+
+              <div class="advanced-filters" id="advanced-filters-panel" hidden>
+                <p class="priority-guide" id="priority-guide-text"></p>
+                <div>
+                  <button class="link-button" id="reset-filters-btn" type="button">Restablecer filtros</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="status-tabs" id="status-tabs" role="tablist" aria-label="Filtrar tickets por estado">
+              <button class="status-tab status-tab--active" id="tab-all" type="button" role="tab" data-status="all" aria-selected="true">
+                Todos <span class="status-tab__count" id="tab-all-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tab-open" type="button" role="tab" data-status="open" aria-selected="false">
+                Abiertos <span class="status-tab__count" id="tab-open-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tab-in-progress" type="button" role="tab" data-status="in-progress" aria-selected="false">
+                En curso <span class="status-tab__count" id="tab-in-progress-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tab-waiting" type="button" role="tab" data-status="waiting" aria-selected="false">
+                Esperando respuesta <span class="status-tab__count" id="tab-waiting-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tab-resolved" type="button" role="tab" data-status="resolved" aria-selected="false">
+                Resueltos <span class="status-tab__count" id="tab-resolved-count">(0)</span>
+              </button>
+            </div>
+
+            <div class="ticket-list" id="ticket-list" role="region" aria-live="polite" aria-label="Resultados de incidencias"></div>
+
+            <div class="empty-state" id="ticket-list-empty-state" hidden>
+              <h2 class="empty-state__title" id="ticket-list-empty-title"></h2>
+              <p class="empty-state__description" id="ticket-list-empty-description"></p>
+              <div class="empty-state__actions">
+                <button class="btn btn--primary btn--sm" id="empty-create-ticket-btn" type="button">Nuevo Ticket</button>
+                <button class="btn btn--secondary btn--sm" id="empty-clear-filters-btn" type="button" hidden>Limpiar filtros</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ticket-detail-panel" id="ticket-detail-panel" aria-label="Detalle del ticket seleccionado">
+            <header class="detail-header" id="detail-header">
+              <div class="detail-header__info">
+                <div class="detail-header__id-row">
+                  <span class="ticket-id-tag" id="detail-ticket-id">Sin selección</span>
+                  <button class="copy-id-btn" id="copy-ticket-id-btn" type="button" hidden>
+                    <span id="copy-ticket-id-label">Copiar ID</span>
+                  </button>
+                  <span class="status-badge" id="detail-ticket-status"></span>
+                </div>
+                <h2 class="detail-header__title" id="detail-ticket-subject">Selecciona o crea un ticket</h2>
+                <p class="detail-header__meta" id="detail-ticket-meta"></p>
+              </div>
+
+              <div class="detail-header__actions" id="detail-header-actions">
+                <button class="btn btn--secondary btn--sm" id="close-ticket-btn" type="button" hidden>Cerrar ticket</button>
+                <button class="btn btn--secondary btn--sm" id="reopen-ticket-btn" type="button" hidden>Reabrir ticket</button>
+              </div>
+            </header>
+
+            <article class="original-issue" id="original-issue-box" aria-labelledby="original-issue-heading">
+              <h3 class="original-issue__title" id="original-issue-heading">Redacción de la incidencia</h3>
+              <p class="original-issue__description" id="original-issue-text"></p>
+              <dl class="original-issue__fields" id="original-issue-dynamic-fields" hidden></dl>
+              <div class="original-issue__attachments" id="original-issue-attachments"></div>
+            </article>
+
+            <section class="thread-section" id="thread-section" aria-labelledby="thread-section-title">
+              <h3 class="thread-section__title" id="thread-section-title">Seguimiento y respuestas</h3>
+              <div class="ticket-thread" id="ticket-thread"></div>
+            </section>
+
+            <section class="csat-survey" id="csat-survey-box" aria-labelledby="csat-survey-title" hidden>
+              <h3 class="csat-survey__title" id="csat-survey-title">Encuesta de satisfacción</h3>
+              <p class="csat-survey__subtitle" id="csat-survey-subtitle"></p>
+
+              <form class="csat-survey__form" id="csat-survey-form">
+                <fieldset class="form-group">
+                  <legend class="form-label">¿Cómo valorarías la atención recibida? (1 a 5)</legend>
+                  <div class="csat-rating-group">
+                    <label class="csat-rating-option"><input type="radio" name="csatRating" value="1" required /><span>1</span></label>
+                    <label class="csat-rating-option"><input type="radio" name="csatRating" value="2" required /><span>2</span></label>
+                    <label class="csat-rating-option"><input type="radio" name="csatRating" value="3" required /><span>3</span></label>
+                    <label class="csat-rating-option"><input type="radio" name="csatRating" value="4" required /><span>4</span></label>
+                    <label class="csat-rating-option"><input type="radio" name="csatRating" value="5" required /><span>5</span></label>
+                  </div>
+                </fieldset>
+
+                <fieldset class="form-group">
+                  <legend class="form-label">¿Se resolvió tu incidencia?</legend>
+                  <div class="csat-resolved-group">
+                    <label class="csat-choice"><input type="radio" name="csatResolved" value="yes" required /><span>Sí</span></label>
+                    <label class="csat-choice"><input type="radio" name="csatResolved" value="partial" required /><span>Parcialmente</span></label>
+                    <label class="csat-choice"><input type="radio" name="csatResolved" value="no" required /><span>No</span></label>
+                  </div>
+                </fieldset>
+
+                <div class="form-group">
+                  <label class="form-label" for="csat-comment-textarea">Comentario adicional (opcional)</label>
+                  <textarea
+                    class="form-textarea csat-survey__textarea"
+                    id="csat-comment-textarea"
+                    name="csatComment"
+                    placeholder="Cuéntanos algún detalle que podamos mejorar..."
+                  ></textarea>
+                </div>
+
+                <div class="csat-survey__actions">
+                  <button class="btn btn--primary btn--sm" id="submit-csat-btn" type="submit">Enviar valoración</button>
+                </div>
+              </form>
+
+              <p class="csat-survey__confirmation" id="csat-submitted-confirmation" hidden></p>
+            </section>
+
+            <form class="reply-form" id="ticket-reply-form" aria-label="Responder en la incidencia">
+              <label class="sr-only" for="reply-message-textarea">Escribe una respuesta o añade más información</label>
+              <textarea
+                class="reply-form__textarea"
+                id="reply-message-textarea"
+                name="replyMessage"
+                placeholder="Escribe una respuesta o añade más información..."
+              ></textarea>
+
+              <div class="reply-form__footer">
+                <div>
+                  <input
+                    class="file-input"
+                    id="reply-attachments-input"
+                    type="file"
+                    name="replyAttachments"
+                    multiple
+                  />
+                  <label class="attach-trigger" id="reply-attach-label" for="reply-attachments-input">
+                    <span aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                      </svg>
+                    </span>
+                    <span class="attach-trigger__text">Adjuntar archivos (Arrastra o haz clic)</span>
+                  </label>
+                </div>
+
+                <button class="btn btn--primary" id="send-reply-btn" type="submit">
+                  <span aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                  </span>
+                  <span>Enviar respuesta</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- Vista de Técnico TIC -->
+      <section class="technician-view" id="technician-view" aria-labelledby="tech-page-title" hidden>
+        <div class="page-header" id="tech-dashboard-section">
+          <div>
+            <h1 class="page-header__title" id="tech-page-title">Bandeja de Soporte TIC</h1>
+            <p class="page-header__subtitle" id="tech-page-subtitle"></p>
+          </div>
+          <button
+            class="btn btn--secondary"
+            id="tech-open-create-ticket-btn"
+            type="button"
+            aria-controls="create-ticket-modal"
+            aria-expanded="false"
+          >
+            <span aria-hidden="true">+</span>
+            <span>Registrar incidencia</span>
+          </button>
+        </div>
+
+        <section class="kpi-section" id="tech-kpi-section" aria-label="Métricas operativas de soporte">
+          <div class="kpi-grid" id="tech-kpi-grid">
+            <article class="kpi-card kpi-card--highlight" id="tech-kpi-card-unassigned">
+              <p class="kpi-card__label">Sin asignar</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="tech-kpi-unassigned-count">0</p>
+            </article>
+            <article class="kpi-card kpi-card--highlight" id="tech-kpi-card-mine">
+              <p class="kpi-card__label">Mis tickets en curso</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="tech-kpi-mine-count">0</p>
+            </article>
+            <article class="kpi-card kpi-card--highlight" id="tech-kpi-card-waiting">
+              <p class="kpi-card__label">Esperando al usuario</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="tech-kpi-waiting-count">0</p>
+            </article>
+            <article class="kpi-card" id="tech-kpi-card-resolved">
+              <p class="kpi-card__label">Resueltos</p>
+              <p class="kpi-card__value" id="tech-kpi-resolved-count">0</p>
+            </article>
+          </div>
+        </section>
+
+        <div class="workspace" id="tech-workspace">
+          <section class="ticket-list-panel" id="tech-ticket-list-column" aria-label="Bandeja de tickets entrantes">
+            <div class="filters-toolbar" id="tech-filters-toolbar">
+              <div class="search-box" id="tech-search-box">
+                <span class="search-box__icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <label class="sr-only" for="tech-ticket-search-input">Buscar por ID, asunto, empleado o departamento</label>
+                <input
+                  class="search-box__input"
+                  id="tech-ticket-search-input"
+                  type="search"
+                  placeholder="Buscar por ID, asunto, empleado o área..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="filter-controls" id="tech-filter-controls">
+                <label class="sr-only" for="tech-filter-category">Filtrar por categoría</label>
+                <select class="filter-select" id="tech-filter-category" name="techCategory"></select>
+
+                <label class="sr-only" for="tech-filter-priority">Filtrar por prioridad</label>
+                <select class="filter-select" id="tech-filter-priority" name="techPriority"></select>
+
+                <label class="sr-only" for="tech-filter-assignee">Filtrar por asignación</label>
+                <select class="filter-select" id="tech-filter-assignee" name="techAssignee">
+                  <option value="">Asignación</option>
+                </select>
+
+                <button class="filter-btn" id="tech-reset-filters-btn" type="button">Limpiar filtros</button>
+              </div>
+            </div>
+
+            <div class="status-tabs" id="tech-status-tabs" role="tablist" aria-label="Colas de atención de soporte">
+              <button class="status-tab" id="tech-tab-unassigned" type="button" role="tab" data-queue="unassigned" aria-selected="false">
+                Sin asignar <span class="status-tab__count" id="tech-tab-unassigned-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tech-tab-mine" type="button" role="tab" data-queue="mine" aria-selected="false">
+                Míos <span class="status-tab__count" id="tech-tab-mine-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tech-tab-all" type="button" role="tab" data-queue="all" aria-selected="false">
+                Todos <span class="status-tab__count" id="tech-tab-all-count">(0)</span>
+              </button>
+              <button class="status-tab" id="tech-tab-resolved" type="button" role="tab" data-queue="resolved" aria-selected="false">
+                Resueltos <span class="status-tab__count" id="tech-tab-resolved-count">(0)</span>
+              </button>
+            </div>
+
+            <div class="ticket-list" id="tech-ticket-list" role="region" aria-live="polite" aria-label="Tickets en bandeja de soporte"></div>
+
+            <div class="empty-state" id="tech-ticket-list-empty-state" hidden>
+              <h2 class="empty-state__title" id="tech-ticket-list-empty-title"></h2>
+              <p class="empty-state__description" id="tech-ticket-list-empty-description"></p>
+              <div class="empty-state__actions">
+                <button class="btn btn--secondary btn--sm" id="tech-empty-clear-filters-btn" type="button">Restablecer filtros</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ticket-detail-panel" id="tech-ticket-detail-panel" aria-label="Gestión y resolución del ticket seleccionado">
+            <header class="detail-header" id="tech-detail-header">
+              <div class="detail-header__info">
+                <div class="detail-header__id-row">
+                  <span class="ticket-id-tag" id="tech-detail-ticket-id">Sin selección</span>
+                  <button class="copy-id-btn" id="tech-copy-ticket-id-btn" type="button" hidden>
+                    <span id="tech-copy-ticket-id-label">Copiar ID</span>
+                  </button>
+                  <span class="status-badge" id="tech-detail-ticket-status"></span>
+                </div>
+                <h2 class="detail-header__title" id="tech-detail-ticket-subject">Selecciona un ticket de la bandeja</h2>
+                <p class="detail-header__meta" id="tech-detail-ticket-meta"></p>
+              </div>
+
+              <div class="detail-header__actions" id="tech-detail-management-controls">
+                <button class="btn btn--primary btn--sm" id="tech-claim-ticket-btn" type="button">Tomar ticket</button>
+
+                <label class="sr-only" for="tech-assign-select">Asignado a</label>
+                <select class="filter-select" id="tech-assign-select" name="techAssignTo" aria-label="Asignado a"></select>
+
+                <label class="sr-only" for="tech-status-select">Estado del ticket</label>
+                <select class="filter-select" id="tech-status-select" name="techStatus" aria-label="Estado">
+                  <option value="open">Abierto</option>
+                  <option value="in-progress">En curso</option>
+                  <option value="waiting">Esperando respuesta</option>
+                  <option value="resolved">Resuelto</option>
+                </select>
+              </div>
+            </header>
+
+            <article class="original-issue" id="tech-original-issue-box" aria-labelledby="tech-original-issue-heading">
+              <h3 class="original-issue__title" id="tech-original-issue-heading">Redacción original del empleado</h3>
+              <p class="original-issue__description" id="tech-original-issue-text"></p>
+              <dl class="original-issue__fields" id="tech-original-issue-dynamic-fields" hidden></dl>
+              <div class="original-issue__attachments" id="tech-original-issue-attachments"></div>
+            </article>
+
+            <section class="thread-section" id="tech-ticket-thread-section" aria-labelledby="tech-thread-section-title">
+              <h3 class="thread-section__title" id="tech-thread-section-title">Historial y seguimiento</h3>
+              <div class="ticket-thread" id="tech-ticket-thread"></div>
+            </section>
+
+            <form class="reply-form" id="tech-ticket-reply-form" aria-label="Responder como soporte técnico">
+              <div class="form-group">
+                <label class="form-label" for="tech-reply-visibility">Tipo de mensaje</label>
+                <select class="form-select" id="tech-reply-visibility" name="replyVisibility">
+                  <option value="public">Respuesta al usuario</option>
+                  <option value="internal">Nota interna solo para técnicos</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="sr-only" for="tech-reply-message-textarea">Escribe tu respuesta técnica o nota interna</label>
+                <textarea
+                  class="reply-form__textarea"
+                  id="tech-reply-message-textarea"
+                  name="techReplyMessage"
+                  placeholder="Escribe una respuesta para el empleado o una nota interna..."
+                ></textarea>
+              </div>
+
+              <div class="reply-form__footer">
+                <div>
+                  <label class="sr-only" for="tech-reply-attachments-input">Adjuntar archivos técnicos</label>
+                  <input
+                    class="form-file"
+                    id="tech-reply-attachments-input"
+                    type="file"
+                    name="techReplyAttachments"
+                    multiple
+                  />
+                </div>
+
+                <button class="btn btn--primary" id="tech-send-reply-btn" type="submit">Enviar respuesta</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- Vista 3: Centro de Ayuda -->
+      <section class="help-center" id="help-center-section" aria-labelledby="help-page-title" hidden>
+        <div class="page-header" id="help-page-header">
+          <div>
+            <h1 class="page-header__title" id="help-page-title">Centro de Ayuda</h1>
+            <p class="page-header__subtitle" id="help-page-subtitle">Guías rápidas y preguntas frecuentes por categoría antes de abrir un ticket</p>
+          </div>
+          <button
+            class="btn btn--primary"
+            id="help-new-ticket-btn"
+            type="button"
+            aria-controls="create-ticket-modal"
+            aria-expanded="false"
+          >
+            <span aria-hidden="true">+</span>
+            <span>Nuevo Ticket</span>
+          </button>
+        </div>
+
+        <div class="help-search-bar" id="help-search-bar">
+          <div class="search-box">
+            <span class="search-box__icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <label class="sr-only" for="help-search-input">Busca una guía o pregunta frecuente</label>
+            <input
+              class="search-box__input"
+              id="help-search-input"
+              type="search"
+              placeholder="Busca una guía o pregunta frecuente..."
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="help-guides-grid" id="help-guides-list" role="region" aria-label="Guías de ayuda"></div>
+
+        <div class="empty-state" id="help-empty-state" hidden>
+          <h2 class="empty-state__title" id="help-empty-title"></h2>
+          <p class="empty-state__description" id="help-empty-description"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal de lectura de guía del Centro de Ayuda -->
+  <div
+    class="help-guide-modal"
+    id="help-guide-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="help-guide-modal-title"
+    aria-hidden="true"
+  >
+    <div class="help-guide-modal__dialog" id="help-guide-modal-dialog">
+      <div class="help-guide-modal__header">
+        <div>
+          <span class="status-badge" id="help-guide-modal-category"></span>
+          <h2 class="help-guide-modal__title" id="help-guide-modal-title"></h2>
+        </div>
+        <button
+          class="icon-button"
+          id="close-help-guide-btn"
+          type="button"
+          aria-label="Cerrar ventana de guía"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+
+      <div class="help-guide-modal__body">
+        <div class="help-guide-modal__media">
+          <img class="help-guide-modal__image" id="help-guide-modal-image" src="" alt="" />
+        </div>
+        <div class="help-guide-modal__content">
+          <p class="help-guide-modal__summary" id="help-guide-modal-summary"></p>
+          <ol class="help-guide-modal__steps" id="help-guide-modal-steps"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de creación de ticket -->
+  <div
+    class="create-ticket-modal"
+    id="create-ticket-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-ticket-modal-title"
+    aria-hidden="true"
+  >
+    <div class="create-ticket-modal__dialog" id="create-ticket-modal-dialog">
+      <div class="create-ticket-modal__header">
+        <h2 class="create-ticket-modal__title" id="create-ticket-modal-title">Registrar nueva incidencia</h2>
+        <button
+          class="icon-button"
+          id="close-create-ticket-btn"
+          type="button"
+          aria-label="Cerrar formulario de nuevo ticket"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+
+      <form class="create-ticket-form" id="create-ticket-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="new-ticket-category">Categoría</label>
+            <select class="form-select" id="new-ticket-category" name="category" required>
+              <option value="">Selecciona una categoría...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-ticket-priority">Prioridad</label>
+            <select class="form-select" id="new-ticket-priority" name="priority" required>
+              <option value="">Selecciona prioridad...</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="field-hint" id="new-ticket-priority-hint"></p>
+
+        <div class="form-group">
+          <label class="form-label" for="new-ticket-subject">Asunto</label>
+          <input
+            class="form-input"
+            id="new-ticket-subject"
+            type="text"
+            name="subject"
+            placeholder="Resume brevemente la incidencia"
+            required
+          />
+        </div>
+
+        <div class="dynamic-fields" id="dynamic-fields-container"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="new-ticket-description">Descripción detallada</label>
+          <textarea
+            class="form-textarea"
+            id="new-ticket-description"
+            name="description"
+            placeholder="Describe qué estabas haciendo, qué ocurrió y cualquier mensaje o código mostrado..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="new-ticket-attachments">Archivos adjuntos (opcional)</label>
+          <input
+            class="form-file"
+            id="new-ticket-attachments"
+            type="file"
+            name="attachments"
+            multiple
+          />
+        </div>
+
+        <div class="create-ticket-form__actions">
+          <button class="btn btn--secondary" id="cancel-create-ticket-btn" type="button">Cancelar</button>
+          <button class="btn btn--primary" id="submit-create-ticket-btn" type="submit">Crear ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barra de navegación inferior (Vista móvil) -->
+  <nav class="bottom-nav" id="mobile-bottom-nav" aria-label="Navegación móvil">
+    <ul class="bottom-nav__list">
+      <li class="bottom-nav__item">
+        <a class="bottom-nav__link" id="mobile-nav-home" href="#inicio" data-view="home">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+          </span>
+          <span>Inicio</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item">
+        <a class="bottom-nav__link bottom-nav__link--active" id="mobile-nav-tickets" href="#mis-tickets" data-view="tickets" aria-current="page">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+            </svg>
+          </span>
+          <span>Mis Tickets</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item">
+        <a class="bottom-nav__link" id="mobile-nav-crear-ticket" href="#nuevo-ticket">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+          </span>
+          <span>Crear Ticket</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item">
+        <a class="bottom-nav__link" id="mobile-nav-help" href="#centro-de-ayuda" data-view="help">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </span>
+          <span>Centro de Ayuda</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item" id="mobile-nav-technician-item" hidden>
+        <a class="bottom-nav__link" id="mobile-nav-technician" href="#bandeja-soporte" data-view="technician">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+          </span>
+          <span>Bandeja Soporte</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item">
+        <a class="bottom-nav__link" id="mobile-nav-notificaciones" href="#notificaciones">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </span>
+          <span>Notificaciones</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <script src="scripts.js"></script>
+</body>
+</html>

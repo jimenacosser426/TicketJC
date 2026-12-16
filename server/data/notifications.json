@@ -1,0 +1,30 @@
+[
+  {
+    "id": "notif-1797418936773",
+    "ticketId": "INC-2026-2605",
+    "title": "Nuevo ticket INC-2026-2605 registrado: No tengo acceso a unos archivos",
+    "time": "12:02",
+    "read": false
+  },
+  {
+    "id": "notif-1797418628473",
+    "ticketId": "INC-2026-3087",
+    "title": "Nuevo ticket INC-2026-3087 registrado: Monitor no enciende",
+    "time": "11:57",
+    "read": false
+  },
+  {
+    "id": "notif-1",
+    "ticketId": "INC-2026-0482",
+    "title": "Ana Gómez (Soporte TI) respondió en INC-2026-0482",
+    "time": "Hoy, 10:15",
+    "read": false
+  },
+  {
+    "id": "notif-2",
+    "ticketId": "INC-2026-0452",
+    "title": "Tu ticket INC-2026-0452 requiere información adicional",
+    "time": "Ayer, 16:45",
+    "read": false
+  }
+]

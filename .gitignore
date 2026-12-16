@@ -1,0 +1,13 @@
+# Dependencias (Render las instala automáticamente con npm install)
+node_modules/
+
+# Variables de entorno locales
+.env
+
+# Archivos temporales de escritura atómica de jsonStore
+server/data/*.tmp
+*.tmp
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

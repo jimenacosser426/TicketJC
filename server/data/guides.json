@@ -1,0 +1,78 @@
+[
+  {
+    "id": "guide-vpn",
+    "category": "accesos",
+    "title": "Cómo restablecer tu contraseña o desbloquear la VPN",
+    "summary": "Si cambiaste tu clave corporativa recientemente, espera 5 minutos a que sincronice o verifica que no tengas el bloqueo de mayúsculas activo antes de solicitar desbloqueo.",
+    "image": "assets/help-vpn.png",
+    "steps": [
+      "Comprueba que la tecla Bloq Mayús (Caps Lock) esté desactivada al escribir tu clave.",
+      "Si acabas de cambiar tu contraseña, espera entre 3 y 5 minutos para que replique en la VPN y el directorio.",
+      "Cierra y vuelve a abrir el cliente VPN e intenta conectar nuevamente.",
+      "Si sigue bloqueada, abre un ticket en \"Accesos, cuentas y VPN\" indicando tu correo corporativo."
+    ]
+  },
+  {
+    "id": "guide-erp",
+    "category": "software",
+    "title": "Error de tiempo de espera (ERR_CONN_TIMEOUT) en el ERP",
+    "summary": "Comprueba si estás conectado a la VPN corporativa cuando trabajas en remoto. Si el error persiste, adjunta una captura de pantalla indicando el módulo afectado.",
+    "image": "assets/help-erp.png",
+    "steps": [
+      "Verifica que tu conexión a internet y tu sesión VPN estén activas antes de entrar al ERP.",
+      "Recarga la pestaña o cierra sesión y vuelve a entrar en el módulo que estabas usando.",
+      "Anota el mensaje exacto o código de error y en qué pantalla ocurrió.",
+      "Si continúa, registra un ticket indicando el módulo afectado y adjuntando la captura."
+    ]
+  },
+  {
+    "id": "guide-hardware",
+    "category": "hardware",
+    "title": "Dónde localizar el código de inventario de tu equipo o monitor",
+    "summary": "Busca la etiqueta blanca o plateada con formato EQ-XXXX o MON-XXXX en la parte inferior del portátil o en el lateral del monitor para agilizar la atención.",
+    "image": "assets/help-hardware.png",
+    "steps": [
+      "En portátiles, revisa la base inferior o la zona cercana a la bisagra/etiqueta de activo.",
+      "En monitores, revisa el borde lateral, trasero o el soporte donde figura la etiqueta de inventario.",
+      "Anota el código (por ejemplo, EQ-1042 o MON-2094) y tu ubicación o planta.",
+      "Incluye ese código en el campo correspondiente al crear tu ticket de hardware."
+    ]
+  },
+  {
+    "id": "guide-wifi",
+    "category": "red",
+    "title": "Microcortes en Wi-Fi corporativo o cambio de puesto",
+    "summary": "Olvida la red Wi-Fi e inicia sesión nuevamente con tu usuario corporativo. Si usas base dock por cable, verifica que el cable de red esté bien encajado.",
+    "image": "assets/help-wifi.png",
+    "steps": [
+      "Desactiva y vuelve a activar el Wi-Fi o desconecta y reconecta el cable de red si usas dock.",
+      "Si cambiaste de sala o planta, comprueba que estés conectado a la red corporativa habilitada.",
+      "Prueba abrir una web interna o el correo para confirmar si hay salida de red.",
+      "Si los cortes siguen, crea un ticket en \"Red y conectividad\" indicando la sala o puesto."
+    ]
+  },
+  {
+    "id": "guide-attachments",
+    "category": "software",
+    "title": "Recomendaciones para adjuntar capturas y archivos en un ticket",
+    "summary": "Puedes adjuntar imágenes (PNG, JPG), documentos PDF o registros de error directamente al crear la incidencia o dentro del hilo de seguimiento.",
+    "image": "assets/help-attachments.png",
+    "steps": [
+      "Captura la pantalla completa o la ventana del error sin recortar datos de contexto importantes.",
+      "Guarda la imagen en formato PNG o JPG o el documento en PDF.",
+      "Adjunta el archivo al registrar el ticket o en \"Enviar respuesta\" dentro del seguimiento."
+    ]
+  },
+  {
+    "id": "guide-priority",
+    "category": "otros",
+    "title": "Qué nivel de prioridad elegir al registrar una incidencia",
+    "summary": "Usa Alta solo cuando el fallo detenga tu actividad principal; Media para incidencias con alternativa temporal; y Baja para consultas o ajustes.",
+    "image": "assets/help-priority.png",
+    "steps": [
+      "Prioridad Alta: Bloqueo total de tu trabajo, caída de servicio crítico o imposibilidad de acceso.",
+      "Prioridad Media: Fallo o incidencia relevante que afecta tu tarea pero tiene alternativa temporal.",
+      "Prioridad Baja: Consultas, orientaciones o ajustes menores sin urgencia operativa."
+    ]
+  }
+]

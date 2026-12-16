@@ -1,0 +1,35 @@
+{
+  "defaultSession": {
+    "role": "user",
+    "activeTechnicianId": "tech-ana"
+  },
+  "defaultUser": {
+    "id": "user-javier",
+    "name": "Javier Castro",
+    "department": "Operaciones y Sistemas",
+    "email": "javier.castro@empresa.com",
+    "avatar": "assets/avatar-usuario.jpg",
+    "preferences": {
+      "notifyReplies": true,
+      "notifyStatus": true
+    }
+  },
+  "technicians": {
+    "tech-ana": {
+      "id": "tech-ana",
+      "name": "Ana Gómez",
+      "department": "Soporte TIC — Software y Accesos",
+      "email": "ana.gomez@empresa.com",
+      "avatar": "assets/avatar-ana.jpg",
+      "specialties": ["software", "accesos"]
+    },
+    "tech-carlos": {
+      "id": "tech-carlos",
+      "name": "Carlos Ruiz",
+      "department": "Soporte TIC — Hardware y Redes",
+      "email": "carlos.ruiz@empresa.com",
+      "avatar": "assets/avatar-carlos.jpg",
+      "specialties": ["hardware", "red"]
+    }
+  }
+}

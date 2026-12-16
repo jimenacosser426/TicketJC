@@ -1,0 +1,190 @@
+[
+  {
+    "id": "INC-2026-2605",
+    "subject": "No tengo acceso a unos archivos",
+    "category": "software",
+    "priority": "baja",
+    "status": "open",
+    "createdAt": "2026-12-16T12:02",
+    "createdAtLabel": "16/12/2026 - 12:02",
+    "requesterName": "Javier Castro",
+    "requesterDepartment": "Operaciones y Sistemas",
+    "requesterEmail": "javier.castro@empresa.com",
+    "assignedTo": null,
+    "description": "Sin acceso a las carpetas",
+    "dynamicFields": {
+      "application": "Intranet"
+    },
+    "attachments": [],
+    "messages": [],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-3087",
+    "subject": "Monitor no enciende",
+    "category": "hardware",
+    "priority": "media",
+    "status": "open",
+    "createdAt": "2026-12-16T11:57",
+    "createdAtLabel": "16/12/2026 - 11:57",
+    "requesterName": "Javier Castro",
+    "requesterDepartment": "Operaciones y Sistemas",
+    "requesterEmail": "javier.castro@empresa.com",
+    "assignedTo": null,
+    "description": "Monitor no enciendededededede",
+    "dynamicFields": {
+      "assetCode": "EQ-1406",
+      "location": "Planta baja - 5"
+    },
+    "attachments": [],
+    "messages": [],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-0482",
+    "subject": "Error de inicio de sesión en plataforma ERP (SAP)",
+    "category": "software",
+    "priority": "alta",
+    "status": "in-progress",
+    "createdAt": "2026-12-11T08:30",
+    "createdAtLabel": "11/12/2026 - 08:30",
+    "requesterName": "Javier Castro",
+    "requesterDepartment": "Contabilidad",
+    "requesterEmail": "javier.castro@empresa.com",
+    "assignedTo": "tech-ana",
+    "description": "Al intentar ingresar con mis credenciales en el módulo de facturación del ERP, la pantalla se queda en blanco con el error 'ERR_CONN_TIMEOUT'. Adjunto captura de pantalla del mensaje.",
+    "dynamicFields": {
+      "application": "ERP (SAP) - Facturación",
+      "errorCode": "ERR_CONN_TIMEOUT"
+    },
+    "attachments": [
+      {
+        "name": "captura_error_erp.png",
+        "size": "1.2 MB",
+        "url": "assets/captura_error_erp.png"
+      }
+    ],
+    "messages": [
+      {
+        "id": "msg-101",
+        "author": "Ana Gómez - Soporte TI",
+        "role": "agent",
+        "visibility": "public",
+        "avatar": "assets/avatar-ana.jpg",
+        "time": "10:15",
+        "datetime": "2026-12-11T10:15",
+        "text": "Hola Javier, estamos revisando el servidor de autenticación ERP. ¿Te ocurre solo en VPN o también en red local? Saludos.",
+        "attachments": []
+      }
+    ],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-0452",
+    "subject": "Segundo monitor parpadea y no recibe señal",
+    "category": "hardware",
+    "priority": "media",
+    "status": "waiting",
+    "createdAt": "2026-12-10T15:20",
+    "createdAtLabel": "10/12/2026 - 15:20",
+    "requesterName": "Lucía Mendoza",
+    "requesterDepartment": "Contabilidad",
+    "requesterEmail": "lucia.mendoza@empresa.com",
+    "assignedTo": "tech-carlos",
+    "description": "El monitor auxiliar conectado al dock pierde señal cada pocos minutos y parpadea en negro antes de volver a mostrar imagen.",
+    "dynamicFields": {
+      "assetCode": "MON-2094",
+      "location": "Oficina Central - Planta 2"
+    },
+    "attachments": [],
+    "messages": [
+      {
+        "id": "msg-102",
+        "author": "Carlos Ruiz - Soporte TI",
+        "role": "agent",
+        "visibility": "public",
+        "avatar": "assets/avatar-carlos.jpg",
+        "time": "Ayer, 16:45",
+        "datetime": "2026-12-10T16:45",
+        "text": "Hola Lucía, ¿podrías probar conectando el cable HDMI/DisplayPort en el segundo puerto del dock para descartar fallo del conector?",
+        "attachments": []
+      }
+    ],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-0471",
+    "subject": "Acceso bloqueado tras cambio de contraseña",
+    "category": "accesos",
+    "priority": "alta",
+    "status": "open",
+    "createdAt": "2026-12-11T09:05",
+    "createdAtLabel": "11/12/2026 - 09:05",
+    "requesterName": "Javier Castro",
+    "requesterDepartment": "Contabilidad",
+    "requesterEmail": "javier.castro@empresa.com",
+    "assignedTo": null,
+    "description": "Actualicé mi contraseña corporativa esta mañana y ahora el cliente VPN indica que mi cuenta se encuentra bloqueada.",
+    "dynamicFields": {
+      "targetResource": "VPN Corporativa",
+      "affectedAccount": "javier.castro@empresa.com"
+    },
+    "attachments": [],
+    "messages": [],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-0490",
+    "subject": "Microcortes en Wi-Fi en sala de reuniones contable",
+    "category": "red",
+    "priority": "media",
+    "status": "open",
+    "createdAt": "2026-12-12T11:40",
+    "createdAtLabel": "12/12/2026 - 11:40",
+    "requesterName": "Lucía Mendoza",
+    "requesterDepartment": "Contabilidad",
+    "requesterEmail": "lucia.mendoza@empresa.com",
+    "assignedTo": null,
+    "description": "Durante las reuniones de cierre contable se pierde la conexión Wi-Fi cada pocos minutos.",
+    "dynamicFields": {
+      "connectionType": "Wi-Fi corporativo",
+      "networkZone": "Sala Contabilidad - Planta 1"
+    },
+    "attachments": [],
+    "messages": [],
+    "csat": null
+  },
+  {
+    "id": "INC-2026-0394",
+    "subject": "No puedo adjuntar archivos en la intranet",
+    "category": "software",
+    "priority": "baja",
+    "status": "resolved",
+    "createdAt": "2026-12-08T11:10",
+    "createdAtLabel": "08/12/2026 - 11:10",
+    "requesterName": "Javier Castro",
+    "requesterDepartment": "Contabilidad",
+    "requesterEmail": "javier.castro@empresa.com",
+    "assignedTo": "tech-ana",
+    "description": "Al intentar subir un documento PDF superior a 5 MB en el portal interno, el formulario devuelve un error genérico.",
+    "dynamicFields": {
+      "application": "Intranet Corporativa",
+      "errorCode": "HTTP 413"
+    },
+    "attachments": [],
+    "messages": [
+      {
+        "id": "msg-103",
+        "author": "Ana Gómez - Soporte TI",
+        "role": "agent",
+        "visibility": "public",
+        "avatar": "assets/avatar-ana.jpg",
+        "time": "08 Dic 2026",
+        "datetime": "2026-12-08T14:00",
+        "text": "Se amplió el límite de carga en la intranet y validamos la subida de documentos. Marcamos la incidencia como resuelta.",
+        "attachments": []
+      }
+    ],
+    "csat": null
+  }
+]
