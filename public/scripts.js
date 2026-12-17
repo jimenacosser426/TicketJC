@@ -1,6 +1,8 @@
 /**
  * TicketJC - Portal de Incidencias (Frontend JS conectado a Node.js + Express + JSON)
- * - Roles soportados por URL para pruebas:
+ * - Autenticación por correo y contraseña contra POST /api/session/login para 3 roles:
+ *   'user', 'technician' y 'admin'.
+ * - Respaldo de pruebas por URL si no hay sesión guardada:
  *   ?role=user | ?role=technician&tech=tech-ana | ?role=technician&tech=tech-carlos | ?role=admin
  */
 
@@ -89,14 +91,49 @@ const FALLBACK_USER = {
 };
 
 // ============================================================================
-// 2. ESTADO GLOBAL
+// 2. ESTADO GLOBAL Y PERSISTENCIA DE SESIÓN
 // ============================================================================
 
+const SESSION_STORAGE_KEY = 'ticketjc_session_v1';
 const urlParams = new URLSearchParams(window.location.search);
 const requestedRoleHeader = urlParams.get('role') || '';
 const requestedTechHeader = urlParams.get('tech') || '';
 
+function loadSavedSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.role) {
+      return parsed;
+    }
+  } catch {
+    // Ignorar errores de acceso a sessionStorage
+  }
+  return null;
+}
+
+function saveSessionToStorage(sessionPayload) {
+  try {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionPayload));
+  } catch {
+    // Ignorar errores de acceso a sessionStorage
+  }
+}
+
+function clearSavedSession() {
+  try {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // Ignorar errores de acceso a sessionStorage
+  }
+}
+
+const savedSession = loadSavedSession();
+
 const state = {
+  isAuthenticated: Boolean(savedSession?.role || requestedRoleHeader),
+  authenticatedSession: savedSession,
   sessionRole: 'user',
   activeTechnicianId: 'tech-ana',
   activeView: 'tickets',
@@ -139,11 +176,14 @@ const state = {
 // ============================================================================
 
 async function apiFetch(endpoint, options = {}) {
+  const activeRole = state.authenticatedSession?.role || requestedRoleHeader;
+  const activeTech = state.authenticatedSession?.activeTechnicianId || requestedTechHeader;
+
   const headers = {
     Accept: 'application/json',
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    ...(requestedRoleHeader ? { 'x-ticketjc-role': requestedRoleHeader } : {}),
-    ...(requestedTechHeader ? { 'x-tech-id': requestedTechHeader } : {}),
+    ...(activeRole ? { 'x-ticketjc-role': activeRole } : {}),
+    ...(activeTech ? { 'x-tech-id': activeTech } : {}),
     ...(options.headers || {})
   };
 
@@ -178,15 +218,26 @@ function upsertTicketInState(updatedTicket) {
 async function fetchSession() {
   const data = await apiFetch('/api/session');
   const allowedRoles = new Set(['user', 'technician', 'admin']);
-  state.sessionRole = allowedRoles.has(data.role) ? data.role : 'user';
-  state.activeTechnicianId = data.activeTechnicianId || 'tech-ana';
+  const resolvedRole = state.authenticatedSession?.role || data.role;
+  state.sessionRole = allowedRoles.has(resolvedRole) ? resolvedRole : 'user';
+  state.activeTechnicianId =
+    state.authenticatedSession?.activeTechnicianId || data.activeTechnicianId || 'tech-ana';
   state.technicians = data.technicians || {};
   state.defaultUser = {
     ...structuredClone(FALLBACK_USER),
     ...(data.defaultUser || {}),
     preferences: { ...FALLBACK_USER.preferences, ...(data.defaultUser?.preferences || {}) }
   };
-  const profileSource = data.profile || state.defaultUser;
+
+  const profileSource =
+    state.authenticatedSession?.profile ||
+    (state.sessionRole === 'admin'
+      ? data.admin
+      : state.sessionRole === 'technician'
+        ? state.technicians[state.activeTechnicianId]
+        : data.profile) ||
+    state.defaultUser;
+
   state.user = {
     ...structuredClone(state.defaultUser),
     ...profileSource,
@@ -242,6 +293,14 @@ async function fetchAdminMetrics() {
 // ============================================================================
 
 const dom = {
+  // Pantalla de inicio de sesión
+  loginScreen: document.getElementById('login-screen'),
+  loginForm: document.getElementById('login-form'),
+  loginEmailInput: document.getElementById('login-email-input'),
+  loginPasswordInput: document.getElementById('login-password-input'),
+  loginSubmitBtn: document.getElementById('login-submit-btn'),
+  loginErrorBanner: document.getElementById('login-error-banner'),
+
   desktopNavLinks: document.querySelectorAll('#desktop-nav .main-nav__link'),
   mobileNavLinks: document.querySelectorAll('#mobile-bottom-nav .bottom-nav__link'),
   desktopNavTicketsItem: document.getElementById('desktop-nav-tickets-item'),
@@ -573,6 +632,92 @@ function computeTicketResolutionHours(ticket) {
   const resolvedMs = Date.parse(ticket.resolvedAt);
   if (!Number.isFinite(createdMs) || !Number.isFinite(resolvedMs) || resolvedMs < createdMs) return '';
   return String(Math.round(((resolvedMs - createdMs) / (1000 * 60 * 60)) * 10) / 10);
+}
+
+// ============================================================================
+// 5B. AUTENTICACIÓN (LOGIN Y CIERRE DE SESIÓN)
+// ============================================================================
+
+function setLoginError(message) {
+  if (!dom.loginErrorBanner) return;
+  dom.loginErrorBanner.textContent = message || '';
+  dom.loginErrorBanner.hidden = !message;
+}
+
+function applyAuthScreenVisibility() {
+  const loggedIn = Boolean(state.isAuthenticated);
+  const headerEl = document.getElementById('site-header');
+  const mainEl = document.getElementById('main-content');
+  const bottomNavEl = document.getElementById('mobile-bottom-nav');
+
+  if (dom.loginScreen) dom.loginScreen.hidden = loggedIn;
+  if (headerEl) headerEl.hidden = !loggedIn;
+  if (mainEl) mainEl.hidden = !loggedIn;
+  if (bottomNavEl) bottomNavEl.hidden = !loggedIn;
+
+  if (!loggedIn) {
+    closeHeaderPopovers();
+    setLoginError('');
+    dom.loginEmailInput?.focus();
+  }
+}
+
+async function handleLoginSubmit(event) {
+  event.preventDefault();
+  setLoginError('');
+
+  const email = dom.loginEmailInput?.value.trim() || '';
+  const password = dom.loginPasswordInput?.value || '';
+
+  if (!email || !password) {
+    setLoginError('Introduce tu correo corporativo y contraseña.');
+    return;
+  }
+
+  if (dom.loginSubmitBtn) dom.loginSubmitBtn.disabled = true;
+  try {
+    const res = await fetch('/api/session/login', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setLoginError(data.error || 'Correo o contraseña incorrectos.');
+      return;
+    }
+
+    const sessionPayload = {
+      role: data.role,
+      activeTechnicianId: data.activeTechnicianId || 'tech-ana',
+      profile: data.profile || null
+    };
+
+    state.authenticatedSession = sessionPayload;
+    state.isAuthenticated = true;
+    saveSessionToStorage(sessionPayload);
+
+    if (dom.loginPasswordInput) dom.loginPasswordInput.value = '';
+    applyAuthScreenVisibility();
+    await loadAuthenticatedWorkspace();
+  } catch {
+    setLoginError('No se pudo conectar con el servidor para iniciar sesión.');
+  } finally {
+    if (dom.loginSubmitBtn) dom.loginSubmitBtn.disabled = false;
+  }
+}
+
+function handleLogoutSimulation() {
+  closeHeaderPopovers();
+  clearSavedSession();
+  state.authenticatedSession = null;
+  state.isAuthenticated = false;
+  if (dom.loginForm) dom.loginForm.reset();
+  applyAuthScreenVisibility();
 }
 
 // ============================================================================
@@ -1620,7 +1765,7 @@ async function handleTechCopyTicketId() {
 }
 
 // ============================================================================
-// 12. PANEL EJECUTIVO DEL ADMINISTRADOR (MEJORAS COMPLETAS)
+// 12. PANEL EJECUTIVO DEL ADMINISTRADOR
 // ============================================================================
 
 function setAdminErrorBanner(message) {
@@ -1949,7 +2094,6 @@ function renderAdminDashboard() {
   if (!metrics) return;
   const { overview, technicians = [], unassigned, breakdowns, criticalTickets = [], recentCsat = [] } = metrics;
 
-  // 1. KPIs globales + tiempo medio de resolución
   if (dom.adminKpiTotal) dom.adminKpiTotal.textContent = String(overview.totalTickets ?? 0);
   if (dom.adminKpiTotalSub) {
     const activeTotal = overview.activeTicketsCount ?? Math.max(0, (overview.totalTickets ?? 0) - (overview.resolvedCount ?? 0));
@@ -1980,7 +2124,6 @@ function renderAdminDashboard() {
         : 'Tiempo medio de resolución: —';
   }
 
-  // 2. Tabla de rendimiento y carga por técnico
   if (dom.adminTechTableBody) {
     dom.adminTechTableBody.innerHTML = '';
     const rows = [...technicians, ...(unassigned ? [{ ...unassigned, isUnassigned: true }] : [])];
@@ -2034,16 +2177,13 @@ function renderAdminDashboard() {
     });
   }
 
-  // 3. Distribuciones semánticas
   renderAdminBreakdown(dom.adminBreakdownStatus, breakdowns?.byStatus, 'status');
   renderAdminBreakdown(dom.adminBreakdownCategory, breakdowns?.byCategory);
   renderAdminBreakdown(dom.adminBreakdownPriority, breakdowns?.byPriority, 'priority');
   renderAdminBreakdown(dom.adminBreakdownDepartment, breakdowns?.byDepartment);
 
-  // 4. Últimas valoraciones CSAT
   renderAdminRecentCsat(recentCsat);
 
-  // 5. Alertas críticas y SLA
   if (dom.adminCriticalCount) dom.adminCriticalCount.textContent = String(criticalTickets.length);
   if (dom.adminCriticalList && dom.adminCriticalEmpty) {
     dom.adminCriticalList.innerHTML = '';
@@ -2053,7 +2193,6 @@ function renderAdminDashboard() {
     });
   }
 
-  // 6. Supervisión general
   renderAdminAuditTicketsList();
 }
 
@@ -2103,7 +2242,6 @@ function handleAdminExportCsv() {
     lines.push(row.map(escapeCsvCell).join(','));
   });
 
-  // Prefijo UTF-8 BOM para que Excel muestre tildes y eñes correctamente
   const csvContent = `\uFEFF${lines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -2394,16 +2532,13 @@ async function handleCreateTicketSubmit(event) {
   }
 }
 
-function handleLogoutSimulation() {
-  closeHeaderPopovers();
-  alert('Cierre de sesión simulado. Mientras se añade el portal de login, usa ?role=user, ?role=technician&tech=tech-ana o ?role=admin en la URL.');
-}
-
 // ============================================================================
 // 14. EVENTOS E INICIALIZACIÓN
 // ============================================================================
 
 function bindEvents() {
+  dom.loginForm?.addEventListener('submit', handleLoginSubmit);
+
   document.querySelectorAll('[data-view]').forEach((link) => {
     link.addEventListener('click', (e) => { e.preventDefault(); closeHeaderPopovers(); switchView(link.dataset.view); });
   });
@@ -2526,39 +2661,59 @@ function bindEvents() {
   });
 }
 
+async function loadAuthenticatedWorkspace() {
+  await fetchSession();
+  if (state.authenticatedSession?.profile) {
+    state.user = {
+      ...structuredClone(state.defaultUser),
+      ...state.authenticatedSession.profile,
+      preferences: {
+        ...state.defaultUser.preferences,
+        ...(state.authenticatedSession.profile.preferences || {})
+      }
+    };
+  }
+
+  applyRoleNavigationVisibility();
+  populateSelectCatalogs();
+  renderUserProfile();
+
+  const loaders = [fetchTickets(), fetchNotifications(), fetchGuides()];
+  if (state.sessionRole === 'admin') loaders.push(fetchAdminMetrics());
+  await Promise.all(loaders);
+
+  state.selectedTicketId = state.tickets[0]?.id ?? null;
+  state.techSelectedTicketId = state.tickets[0]?.id ?? null;
+
+  renderNotifications();
+  renderKPIsAndCounts();
+  renderActiveTab();
+  renderTicketList();
+
+  const initialView =
+    state.sessionRole === 'admin'
+      ? 'admin'
+      : state.sessionRole === 'technician'
+        ? 'technician'
+        : 'tickets';
+
+  switchView(initialView, { skipAdminFetch: true });
+  if (state.sessionRole === 'admin') renderAdminDashboard();
+  if (state.sessionRole === 'technician') {
+    syncTechFilterInputs();
+    renderTechWorkspace();
+  }
+}
+
 async function initApp() {
   bindEvents();
+  applyAuthScreenVisibility();
+  if (!state.isAuthenticated) {
+    return;
+  }
+
   try {
-    await fetchSession();
-    applyRoleNavigationVisibility();
-    populateSelectCatalogs();
-    renderUserProfile();
-
-    const loaders = [fetchTickets(), fetchNotifications(), fetchGuides()];
-    if (state.sessionRole === 'admin') loaders.push(fetchAdminMetrics());
-    await Promise.all(loaders);
-
-    state.selectedTicketId = state.tickets[0]?.id ?? null;
-    state.techSelectedTicketId = state.tickets[0]?.id ?? null;
-
-    renderNotifications();
-    renderKPIsAndCounts();
-    renderActiveTab();
-    renderTicketList();
-
-    const initialView =
-      state.sessionRole === 'admin'
-        ? 'admin'
-        : state.sessionRole === 'technician'
-          ? 'technician'
-          : 'tickets';
-
-    switchView(initialView, { skipAdminFetch: true });
-    if (state.sessionRole === 'admin') renderAdminDashboard();
-    if (state.sessionRole === 'technician') {
-      syncTechFilterInputs();
-      renderTechWorkspace();
-    }
+    await loadAuthenticatedWorkspace();
   } catch (err) {
     console.error('[TicketJC] Error al inicializar la aplicación desde la API:', err);
     if (dom.ticketListEmptyState) {
