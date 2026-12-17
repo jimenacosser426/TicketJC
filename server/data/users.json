@@ -14,6 +14,17 @@
       "notifyStatus": true
     }
   },
+  "admin": {
+    "id": "admin-direccion",
+    "name": "Dirección TI",
+    "department": "Dirección y Administración de Sistemas",
+    "email": "admin.ti@empresa.com",
+    "avatar": "assets/avatar-admin.jpg",
+    "preferences": {
+      "notifyReplies": true,
+      "notifyStatus": true
+    }
+  },
   "technicians": {
     "tech-ana": {
       "id": "tech-ana",

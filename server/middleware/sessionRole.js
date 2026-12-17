@@ -1,6 +1,6 @@
 const { readJson } = require('../services/jsonStore');
 
-const ALLOWED_ROLES = new Set(['user', 'technician']);
+const ALLOWED_ROLES = new Set(['user', 'technician', 'admin']);
 
 const DEFAULT_USERS_DATA = {
   defaultSession: {
@@ -13,6 +13,17 @@ const DEFAULT_USERS_DATA = {
     department: 'Operaciones y Sistemas',
     email: 'javier.castro@empresa.com',
     avatar: 'assets/avatar-usuario.jpg',
+    preferences: {
+      notifyReplies: true,
+      notifyStatus: true
+    }
+  },
+  admin: {
+    id: 'admin-direccion',
+    name: 'Dirección TI',
+    department: 'Dirección y Administración TI',
+    email: 'admin.ti@empresa.com',
+    avatar: 'assets/avatar-admin.jpg',
     preferences: {
       notifyReplies: true,
       notifyStatus: true
@@ -47,6 +58,7 @@ async function resolveSessionRole(req, _res, next) {
       role,
       activeTechnicianId,
       defaultUser: usersData.defaultUser || DEFAULT_USERS_DATA.defaultUser,
+      admin: usersData.admin || DEFAULT_USERS_DATA.admin,
       technicians
     };
 

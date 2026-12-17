@@ -252,6 +252,7 @@ async function createTicket(req, res, next) {
       status: 'open',
       createdAt: now.iso,
       createdAtLabel: now.fullLabel,
+      resolvedAt: null,
       requesterName:
         typeof body.requesterName === 'string' && body.requesterName.trim()
           ? body.requesterName.trim()
@@ -316,6 +317,8 @@ async function updateTicketStatus(req, res, next) {
     }
 
     ticket.status = status;
+    // Registrar fecha ISO al resolver; limpiar al reabrir o cambiar a otro estado.
+    ticket.resolvedAt = status === 'resolved' ? new Date().toISOString() : null;
 
     const now = getNowFormatted();
     const { role, activeTechnicianId, technicians, defaultUser } = req.sessionContext;

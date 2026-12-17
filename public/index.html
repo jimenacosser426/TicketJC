@@ -36,6 +36,9 @@
             <li class="main-nav__item" id="desktop-nav-technician-item" hidden>
               <a class="main-nav__link" id="nav-technician" href="#bandeja-soporte" data-view="technician">Bandeja Soporte</a>
             </li>
+            <li class="main-nav__item" id="desktop-nav-admin-item" hidden>
+              <a class="main-nav__link" id="nav-admin" href="#panel-admin" data-view="admin">Panel Admin</a>
+            </li>
           </ul>
         </nav>
       </div>
@@ -636,6 +639,149 @@
         </div>
       </section>
 
+      <!-- Vista 4: Panel Ejecutivo del Administrador / Jefe -->
+      <section class="admin-view" id="admin-view" aria-labelledby="admin-page-title" hidden>
+        <div class="page-header" id="admin-page-header">
+          <div>
+            <h1 class="page-header__title" id="admin-page-title">Panel Ejecutivo de Administración</h1>
+            <p class="page-header__subtitle" id="admin-page-subtitle">Visibilidad global de incidencias, rendimiento del equipo TIC y supervisión crítica</p>
+          </div>
+          <button class="btn btn--secondary" id="admin-refresh-btn" type="button">
+            <span>Actualizar métricas</span>
+          </button>
+        </div>
+
+        <div class="admin-error-banner" id="admin-error-banner" role="alert" hidden></div>
+
+        <section class="kpi-section" id="admin-kpi-section" aria-label="Indicadores globales de soporte">
+          <div class="kpi-grid" id="admin-kpi-grid">
+            <article class="kpi-card">
+              <p class="kpi-card__label">Total de incidencias</p>
+              <p class="kpi-card__value" id="admin-kpi-total">0</p>
+              <p class="admin-kpi__sub" id="admin-kpi-total-sub">0 activas • 0 resueltas</p>
+            </article>
+
+            <article class="kpi-card kpi-card--highlight">
+              <p class="kpi-card__label">Progreso global de resolución</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="admin-kpi-resolution-rate">0%</p>
+              <div class="admin-progress admin-progress--kpi" aria-hidden="true">
+                <div class="admin-progress__fill" id="admin-kpi-resolution-bar" style="width: 0%;"></div>
+              </div>
+              <p class="admin-kpi__sub" id="admin-kpi-resolution-sub">0 de 0 resueltas</p>
+            </article>
+
+            <article class="kpi-card kpi-card--highlight">
+              <p class="kpi-card__label">Sin asignar (cuello de botella)</p>
+              <p class="kpi-card__value kpi-card__value--accent" id="admin-kpi-unassigned">0</p>
+              <p class="admin-kpi__sub" id="admin-kpi-unassigned-sub">Pendientes de tomar por TIC</p>
+            </article>
+
+            <article class="kpi-card">
+              <p class="kpi-card__label">Satisfacción media (CSAT)</p>
+              <p class="kpi-card__value" id="admin-kpi-csat">—</p>
+              <p class="admin-kpi__sub" id="admin-kpi-csat-sub">Sin encuestas registradas</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="home-card admin-section-card" aria-labelledby="admin-tech-table-title">
+          <div class="admin-section-header">
+            <div>
+              <h2 class="home-card__title admin-section-title" id="admin-tech-table-title">Rendimiento por técnico TIC</h2>
+              <p class="admin-section-subtitle">Compara la tasa individual sobre su propia carga y su aporte al total resuelto del equipo</p>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table" aria-describedby="admin-tech-table-title">
+              <thead>
+                <tr>
+                  <th scope="col">Técnico</th>
+                  <th scope="col" class="is-num">Asignados</th>
+                  <th scope="col" class="is-num">Activos</th>
+                  <th scope="col" class="is-num">Resueltos</th>
+                  <th scope="col">% Resolución individual</th>
+                  <th scope="col">% Aporte del equipo</th>
+                  <th scope="col" class="is-num">CSAT medio</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tech-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-breakdowns-grid" aria-label="Distribución de incidencias">
+          <article class="home-card">
+            <h2 class="home-card__title">Por estado</h2>
+            <div class="admin-bar-list" id="admin-breakdown-status"></div>
+          </article>
+
+          <article class="home-card">
+            <h2 class="home-card__title">Por categoría</h2>
+            <div class="admin-bar-list" id="admin-breakdown-category"></div>
+          </article>
+
+          <article class="home-card">
+            <h2 class="home-card__title">Por prioridad</h2>
+            <div class="admin-bar-list" id="admin-breakdown-priority"></div>
+          </article>
+
+          <article class="home-card">
+            <h2 class="home-card__title">Por departamento</h2>
+            <div class="admin-bar-list" id="admin-breakdown-department"></div>
+          </article>
+        </section>
+
+        <section class="home-card admin-section-card" aria-labelledby="admin-critical-title">
+          <div class="admin-section-header">
+            <div>
+              <h2 class="home-card__title admin-section-title" id="admin-critical-title">
+                Alertas de tickets críticos <span class="status-badge status-badge--waiting" id="admin-critical-count">0</span>
+              </h2>
+              <p class="admin-section-subtitle">Incidencias no resueltas de prioridad Alta abiertas o pendientes de asignar</p>
+            </div>
+          </div>
+
+          <div class="admin-ticket-rows" id="admin-critical-list"></div>
+          <div class="empty-state empty-state--compact" id="admin-critical-empty" hidden>
+            <p class="empty-state__title">Sin alertas críticas activas</p>
+            <p class="empty-state__description">No hay incidencias de prioridad alta abiertas o sin asignar en este momento.</p>
+          </div>
+        </section>
+
+        <section class="home-card admin-section-card" aria-labelledby="admin-audit-list-title">
+          <div class="admin-section-header admin-section-header--wrap">
+            <div>
+              <h2 class="home-card__title admin-section-title" id="admin-audit-list-title">Supervisión general y auditoría</h2>
+              <p class="admin-section-subtitle">Reasigna tickets o abre el historial completo incluyendo notas internas de soporte</p>
+            </div>
+
+            <div class="search-box admin-audit-search">
+              <span class="search-box__icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <label class="sr-only" for="admin-audit-search-input">Buscar ticket para auditar</label>
+              <input
+                class="search-box__input"
+                id="admin-audit-search-input"
+                type="search"
+                placeholder="Buscar por ID, asunto, usuario o área..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="admin-ticket-rows" id="admin-all-tickets-list"></div>
+          <div class="empty-state empty-state--compact" id="admin-all-tickets-empty" hidden>
+            <p class="empty-state__title">Sin resultados</p>
+            <p class="empty-state__description">Ningún ticket coincide con la búsqueda actual.</p>
+          </div>
+        </section>
+      </section>
+
       <!-- Vista 3: Centro de Ayuda -->
       <section class="help-center" id="help-center-section" aria-labelledby="help-page-title" hidden>
         <div class="page-header" id="help-page-header">
@@ -683,6 +829,52 @@
       </section>
     </div>
   </main>
+
+  <!-- Modal de auditoría (solo lectura, exclusivo del Administrador) -->
+  <div
+    class="admin-audit-modal"
+    id="admin-audit-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="admin-audit-modal-title"
+    aria-hidden="true"
+  >
+    <div class="admin-audit-modal__dialog">
+      <div class="help-guide-modal__header">
+        <div>
+          <div class="detail-header__id-row">
+            <span class="ticket-id-tag" id="admin-audit-modal-id"></span>
+            <span class="status-badge" id="admin-audit-modal-status"></span>
+            <span class="status-badge status-badge--resolved">Auditoría (solo lectura)</span>
+          </div>
+          <h2 class="help-guide-modal__title" id="admin-audit-modal-title"></h2>
+          <p class="detail-header__meta" id="admin-audit-modal-meta"></p>
+        </div>
+        <button
+          class="icon-button"
+          id="close-admin-audit-btn"
+          type="button"
+          aria-label="Cerrar ventana de auditoría"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+
+      <article class="original-issue">
+        <h3 class="original-issue__title">Descripción registrada</h3>
+        <p class="original-issue__description" id="admin-audit-description"></p>
+        <dl class="original-issue__fields" id="admin-audit-dynamic-fields" hidden></dl>
+        <div class="original-issue__attachments" id="admin-audit-attachments"></div>
+      </article>
+
+      <p class="admin-audit-extra" id="admin-audit-extra-info" hidden></p>
+
+      <section class="thread-section" aria-labelledby="admin-audit-thread-heading">
+        <h3 class="thread-section__title" id="admin-audit-thread-heading">Hilo completo (incluye notas internas)</h3>
+        <div class="ticket-thread" id="admin-audit-thread"></div>
+      </section>
+    </div>
+  </div>
 
   <!-- Modal de lectura de guía del Centro de Ayuda -->
   <div
@@ -866,6 +1058,19 @@
             </svg>
           </span>
           <span>Bandeja Soporte</span>
+        </a>
+      </li>
+
+      <li class="bottom-nav__item" id="mobile-nav-admin-item" hidden>
+        <a class="bottom-nav__link" id="mobile-nav-admin" href="#panel-admin" data-view="admin">
+          <span aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </span>
+          <span>Panel Admin</span>
         </a>
       </li>
 
