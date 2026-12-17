@@ -8,6 +8,7 @@
     "name": "Javier Castro",
     "department": "Operaciones y Sistemas",
     "email": "javier.castro@empresa.com",
+    "password": "1234",
     "avatar": "assets/avatar-usuario.jpg",
     "preferences": {
       "notifyReplies": true,
@@ -19,6 +20,7 @@
     "name": "Dirección TI",
     "department": "Dirección y Administración de Sistemas",
     "email": "admin.ti@empresa.com",
+    "password": "1234",
     "avatar": "assets/avatar-admin.jpg",
     "preferences": {
       "notifyReplies": true,
@@ -31,6 +33,7 @@
       "name": "Ana Gómez",
       "department": "Soporte TIC — Software y Accesos",
       "email": "ana.gomez@empresa.com",
+      "password": "1234",
       "avatar": "assets/avatar-ana.jpg",
       "specialties": ["software", "accesos"]
     },
@@ -39,6 +42,7 @@
       "name": "Carlos Ruiz",
       "department": "Soporte TIC — Hardware y Redes",
       "email": "carlos.ruiz@empresa.com",
+      "password": "1234",
       "avatar": "assets/avatar-carlos.jpg",
       "specialties": ["hardware", "red"]
     }
