@@ -6,7 +6,8 @@ const {
   updateTicketStatus,
   assignTicket,
   addTicketMessage,
-  submitTicketCsat
+  submitTicketCsat,
+  deleteTicket
 } = require('../controllers/tickets.controller');
 
 const router = express.Router();
@@ -18,5 +19,6 @@ router.patch('/:id/status', updateTicketStatus);
 router.patch('/:id/assign', assignTicket);
 router.post('/:id/messages', addTicketMessage);
 router.post('/:id/csat', submitTicketCsat);
+router.delete('/:id', deleteTicket);
 
 module.exports = router;

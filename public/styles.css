@@ -2004,7 +2004,7 @@ button {
 }
 
 /* ==========================================================================
-11. PANEL EJECUTIVO DEL ADMINISTRADOR Y MODAL DE AUDITORÍA
+11. PANEL EJECUTIVO DEL ADMINISTRADOR, SEMÁNTICA VISUAL Y AUDITORÍA
    ========================================================================== */
 .admin-view {
   display: flex;
@@ -2018,13 +2018,20 @@ button {
 }
 
 .admin-view .kpi-card {
-  flex: 0 0 190px;
+  flex: 0 0 195px;
 }
 
 @media (min-width: 768px) {
   .admin-view .kpi-card {
     flex: none;
   }
+}
+
+.admin-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .admin-error-banner {
@@ -2041,6 +2048,15 @@ button {
   margin: 0;
   font-size: var(--text-2xs);
   color: var(--text-secondary);
+}
+
+.admin-kpi__resolution-time {
+  margin: var(--space-1) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border-light);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .admin-section-card {
@@ -2074,7 +2090,20 @@ button {
   color: var(--text-secondary);
 }
 
-/* Barras de progreso reutilizables (CSS puro) */
+/* Botón discreto de eliminación */
+.btn--danger-outline {
+  background-color: var(--bg-surface);
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.btn--danger-outline:hover {
+  background-color: #fef2f2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+/* Barras de progreso reutilizables con colores semánticos (CSS puro) */
 .admin-progress {
   width: 100%;
   height: 8px;
@@ -2099,7 +2128,71 @@ button {
   background-color: var(--text-muted);
 }
 
-/* Tabla de rendimiento por técnico */
+/* Semántica por estado */
+.admin-progress__fill--open {
+  background-color: #7A284B;
+}
+
+.admin-progress__fill--in-progress {
+  background-color: #3B5B8A;
+}
+
+.admin-progress__fill--waiting {
+  background-color: #C48A2C;
+}
+
+.admin-progress__fill--resolved {
+  background-color: #2E7D5B;
+}
+
+/* Semántica por prioridad */
+.admin-progress__fill--alta {
+  background-color: #B4233C;
+}
+
+.admin-progress__fill--media {
+  background-color: #C48A2C;
+}
+
+.admin-progress__fill--baja {
+  background-color: #6B7B8C;
+}
+
+/* Alerta de sobrecarga en barra */
+.admin-progress__fill--overload {
+  background-color: #B4233C;
+}
+
+/* Etiquetas semánticas de SLA y sobrecarga */
+.admin-sla-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-overload-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* Tabla de rendimiento y carga por técnico */
 .admin-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -2109,7 +2202,7 @@ button {
 
 .admin-table {
   width: 100%;
-  min-width: 720px;
+  min-width: 840px;
   border-collapse: collapse;
   font-size: var(--text-xs);
 }
@@ -2146,6 +2239,14 @@ button {
   color: var(--text-primary);
 }
 
+.admin-tech-specialty {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 .admin-table .is-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -2156,7 +2257,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-width: 132px;
+  min-width: 120px;
 }
 
 .admin-table__metric-label {
@@ -2209,12 +2310,99 @@ button {
   white-space: nowrap;
 }
 
-/* Filas de tickets críticos y auditoría */
-.admin-audit-search {
-  flex: 1 1 260px;
-  max-width: 360px;
+/* Tarjetas de últimas valoraciones CSAT */
+.admin-csat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
+@media (min-width: 768px) {
+  .admin-csat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-csat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+}
+
+.admin-csat-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-csat-card__rating {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.admin-csat-card__subject {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-csat-card__comment {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.admin-csat-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-light);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+/* Filtros combinables en Supervisión general */
+.admin-filters-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .admin-filters-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.admin-audit-search {
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.admin-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Filas de tickets críticos y supervisión general */
 .admin-ticket-rows {
   display: flex;
   flex-direction: column;
@@ -2236,7 +2424,7 @@ button {
   border-color: var(--color-primary-border);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .admin-ticket-row {
     flex-direction: row;
     align-items: center;
@@ -2280,7 +2468,7 @@ button {
   flex-shrink: 0;
 }
 
-/* Modal de auditoría (solo lectura) */
+/* Modal de auditoría directiva */
 .admin-audit-modal {
   display: none;
 }
@@ -2299,8 +2487,8 @@ button {
 
 .admin-audit-modal__dialog {
   width: 100%;
-  max-width: 740px;
-  max-height: 88vh;
+  max-width: 760px;
+  max-height: 90vh;
   overflow-y: auto;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-light);
@@ -2324,4 +2512,83 @@ button {
   background-color: var(--bg-page);
   font-size: var(--text-xs);
   color: var(--text-secondary);
+}
+
+.admin-audit-note-textarea {
+  min-height: 76px;
+}
+
+.admin-audit-note-feedback {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: #2E7D5B;
+}
+
+/* ==========================================================================
+12. ESTILOS DE IMPRESIÓN / PDF EJECUTIVO (@media print)
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body.page {
+    background: #ffffff;
+    padding-bottom: 0;
+    color: #000000;
+  }
+
+  .site-header,
+  .bottom-nav,
+  .admin-header-actions,
+  .admin-filters-bar,
+  .admin-ticket-row__controls,
+  .admin-audit-modal,
+  .help-guide-modal,
+  .create-ticket-modal {
+    display: none !important;
+  }
+
+  .portal-main__container {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .home-card,
+  .kpi-card,
+  .admin-ticket-row,
+  .admin-csat-card {
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .admin-breakdowns-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-table {
+    min-width: 0;
+  }
+
+  .admin-progress,
+  .admin-progress__fill,
+  .status-badge,
+  .admin-sla-badge,
+  .admin-overload-badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

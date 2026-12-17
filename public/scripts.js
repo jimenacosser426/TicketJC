@@ -1,7 +1,6 @@
 /**
  * TicketJC - Portal de Incidencias (Frontend JS conectado a Node.js + Express + JSON)
- * - Navegación SPA entre Inicio, Mis Tickets, Centro de Ayuda, Bandeja Soporte y Panel Admin.
- * - Roles por URL para pruebas:
+ * - Roles soportados por URL para pruebas:
  *   ?role=user | ?role=technician&tech=tech-ana | ?role=technician&tech=tech-carlos | ?role=admin
  */
 
@@ -90,7 +89,7 @@ const FALLBACK_USER = {
 };
 
 // ============================================================================
-// 2. ESTADO GLOBAL SINCRONIZADO CON LA API REST
+// 2. ESTADO GLOBAL
 // ============================================================================
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -107,8 +106,17 @@ const state = {
   guides: [],
   tickets: [],
   notifications: [],
+
+  // Estado Panel Admin
   adminMetrics: null,
   adminSearchQuery: '',
+  adminStatusFilter: '',
+  adminPriorityFilter: '',
+  adminCategoryFilter: '',
+  adminAssigneeFilter: '',
+  adminAuditTicketId: null,
+
+  // Estado Usuario final
   selectedTicketId: null,
   activeTab: 'all',
   searchQuery: '',
@@ -117,6 +125,7 @@ const state = {
   helpSearchQuery: '',
   expandedMobileCards: new Set(),
 
+  // Estado Técnico TIC
   techSelectedTicketId: null,
   techActiveQueue: 'all',
   techSearchQuery: '',
@@ -162,11 +171,8 @@ async function apiFetch(endpoint, options = {}) {
 function upsertTicketInState(updatedTicket) {
   if (!updatedTicket || !updatedTicket.id) return;
   const index = state.tickets.findIndex((t) => t.id === updatedTicket.id);
-  if (index >= 0) {
-    state.tickets[index] = updatedTicket;
-  } else {
-    state.tickets.unshift(updatedTicket);
-  }
+  if (index >= 0) state.tickets[index] = updatedTicket;
+  else state.tickets.unshift(updatedTicket);
 }
 
 async function fetchSession() {
@@ -180,7 +186,6 @@ async function fetchSession() {
     ...(data.defaultUser || {}),
     preferences: { ...FALLBACK_USER.preferences, ...(data.defaultUser?.preferences || {}) }
   };
-
   const profileSource = data.profile || state.defaultUser;
   state.user = {
     ...structuredClone(state.defaultUser),
@@ -239,6 +244,9 @@ async function fetchAdminMetrics() {
 const dom = {
   desktopNavLinks: document.querySelectorAll('#desktop-nav .main-nav__link'),
   mobileNavLinks: document.querySelectorAll('#mobile-bottom-nav .bottom-nav__link'),
+  desktopNavTicketsItem: document.getElementById('desktop-nav-tickets-item'),
+  mobileNavTicketsItem: document.getElementById('mobile-nav-tickets-item'),
+  mobileNavCreateItem: document.getElementById('mobile-nav-create-item'),
   desktopNavTechItem: document.getElementById('desktop-nav-technician-item'),
   mobileNavTechItem: document.getElementById('mobile-nav-technician-item'),
   desktopNavAdminItem: document.getElementById('desktop-nav-admin-item'),
@@ -377,6 +385,9 @@ const dom = {
   techReplyAttachmentsInput: document.getElementById('tech-reply-attachments-input'),
   techSendReplyBtn: document.getElementById('tech-send-reply-btn'),
 
+  // Panel Admin
+  adminExportCsvBtn: document.getElementById('admin-export-csv-btn'),
+  adminPrintBtn: document.getElementById('admin-print-btn'),
   adminRefreshBtn: document.getElementById('admin-refresh-btn'),
   adminErrorBanner: document.getElementById('admin-error-banner'),
   adminKpiTotal: document.getElementById('admin-kpi-total'),
@@ -388,18 +399,29 @@ const dom = {
   adminKpiUnassignedSub: document.getElementById('admin-kpi-unassigned-sub'),
   adminKpiCsat: document.getElementById('admin-kpi-csat'),
   adminKpiCsatSub: document.getElementById('admin-kpi-csat-sub'),
+  adminKpiResolutionTime: document.getElementById('admin-kpi-resolution-time'),
   adminTechTableBody: document.getElementById('admin-tech-table-body'),
   adminBreakdownStatus: document.getElementById('admin-breakdown-status'),
   adminBreakdownCategory: document.getElementById('admin-breakdown-category'),
   adminBreakdownPriority: document.getElementById('admin-breakdown-priority'),
   adminBreakdownDepartment: document.getElementById('admin-breakdown-department'),
+  adminRecentCsatCount: document.getElementById('admin-recent-csat-count'),
+  adminRecentCsatList: document.getElementById('admin-recent-csat-list'),
+  adminRecentCsatEmpty: document.getElementById('admin-recent-csat-empty'),
+  adminCriticalSection: document.getElementById('admin-critical-section'),
   adminCriticalCount: document.getElementById('admin-critical-count'),
   adminCriticalList: document.getElementById('admin-critical-list'),
   adminCriticalEmpty: document.getElementById('admin-critical-empty'),
   adminAuditSearchInput: document.getElementById('admin-audit-search-input'),
+  adminFilterStatus: document.getElementById('admin-filter-status'),
+  adminFilterPriority: document.getElementById('admin-filter-priority'),
+  adminFilterCategory: document.getElementById('admin-filter-category'),
+  adminFilterAssignee: document.getElementById('admin-filter-assignee'),
+  adminResetFiltersBtn: document.getElementById('admin-reset-filters-btn'),
   adminAllTicketsList: document.getElementById('admin-all-tickets-list'),
   adminAllTicketsEmpty: document.getElementById('admin-all-tickets-empty'),
 
+  // Modal auditoría directiva
   adminAuditModal: document.getElementById('admin-audit-modal'),
   closeAdminAuditBtn: document.getElementById('close-admin-audit-btn'),
   adminAuditModalId: document.getElementById('admin-audit-modal-id'),
@@ -411,7 +433,13 @@ const dom = {
   adminAuditAttachments: document.getElementById('admin-audit-attachments'),
   adminAuditExtraInfo: document.getElementById('admin-audit-extra-info'),
   adminAuditThread: document.getElementById('admin-audit-thread'),
+  adminAuditNoteForm: document.getElementById('admin-audit-note-form'),
+  adminAuditNoteTextarea: document.getElementById('admin-audit-note-textarea'),
+  adminAuditNoteFeedback: document.getElementById('admin-audit-note-feedback'),
+  adminAuditNoteSubmitBtn: document.getElementById('admin-audit-note-submit-btn'),
+  adminAuditDeleteBtn: document.getElementById('admin-audit-delete-btn'),
 
+  // Centro de Ayuda y modales
   helpNewTicketBtn: document.getElementById('help-new-ticket-btn'),
   helpSearchInput: document.getElementById('help-search-input'),
   helpGuidesList: document.getElementById('help-guides-list'),
@@ -448,17 +476,12 @@ const dom = {
 // ============================================================================
 
 function normalizeText(value = '') {
-  return String(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
+  return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 function clampPercent(value) {
   const num = Number(value);
-  if (!Number.isFinite(num)) return 0;
-  return Math.max(0, Math.min(100, num));
+  return Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : 0;
 }
 
 function formatFileSize(bytes) {
@@ -471,12 +494,8 @@ function formatIsoDateTime(isoString) {
   if (!isoString) return '';
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return String(isoString);
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  const hh = String(date.getHours()).padStart(2, '0');
-  const min = String(date.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm}/${yyyy} - ${hh}:${min}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} - ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function getCategoryLabel(categoryKey) {
@@ -491,14 +510,7 @@ function getActiveTechnician() {
   const techList = Object.values(state.technicians);
   return (
     state.technicians[state.activeTechnicianId] ||
-    techList[0] || {
-      id: 'tech-ana',
-      name: 'Soporte TIC',
-      department: 'Soporte TIC',
-      email: 'soporte@empresa.com',
-      avatar: 'assets/avatar-ana.jpg',
-      specialties: []
-    }
+    techList[0] || { id: 'tech-ana', name: 'Soporte TIC', department: 'Soporte TIC', email: 'soporte@empresa.com', avatar: 'assets/avatar-ana.jpg', specialties: [] }
   );
 }
 
@@ -518,11 +530,9 @@ function createAvatarElement(name, src, sizeClass = '') {
   const wrapper = document.createElement('span');
   wrapper.className = `avatar-slot ${sizeClass}`.trim();
   wrapper.setAttribute('aria-hidden', 'true');
-
   const initialsSpan = document.createElement('span');
   initialsSpan.className = 'avatar-slot__initials';
   initialsSpan.textContent = getInitials(name);
-
   const img = document.createElement('img');
   img.className = 'avatar-slot__img';
   img.alt = '';
@@ -530,7 +540,6 @@ function createAvatarElement(name, src, sizeClass = '') {
   img.addEventListener('error', () => { img.hidden = true; });
   img.addEventListener('load', () => { img.hidden = false; });
   if (src) img.src = src;
-
   wrapper.append(initialsSpan, img);
   return wrapper;
 }
@@ -558,6 +567,14 @@ function fillSelectWithOptions(selectEl, defaultLabel, entries, includeUnassigne
   });
 }
 
+function computeTicketResolutionHours(ticket) {
+  if (!ticket || ticket.status !== 'resolved' || !ticket.createdAt || !ticket.resolvedAt) return '';
+  const createdMs = Date.parse(ticket.createdAt);
+  const resolvedMs = Date.parse(ticket.resolvedAt);
+  if (!Number.isFinite(createdMs) || !Number.isFinite(resolvedMs) || resolvedMs < createdMs) return '';
+  return String(Math.round(((resolvedMs - createdMs) / (1000 * 60 * 60)) * 10) / 10);
+}
+
 // ============================================================================
 // 6. NAVEGACIÓN POR ROL, CATÁLOGOS, PERFIL Y NOTIFICACIONES
 // ============================================================================
@@ -565,6 +582,14 @@ function fillSelectWithOptions(selectEl, defaultLabel, entries, includeUnassigne
 function applyRoleNavigationVisibility() {
   const isTech = state.sessionRole === 'technician';
   const isAdmin = state.sessionRole === 'admin';
+
+  // Ocultar "Mis Tickets" y botones de alta rápida cuando entra Dirección TI
+  if (dom.desktopNavTicketsItem) dom.desktopNavTicketsItem.hidden = isAdmin;
+  if (dom.mobileNavTicketsItem) dom.mobileNavTicketsItem.hidden = isAdmin;
+  if (dom.mobileNavCreateItem) dom.mobileNavCreateItem.hidden = isAdmin;
+  if (dom.homeNewTicketBtn) dom.homeNewTicketBtn.hidden = isAdmin;
+  if (dom.helpNewTicketBtn) dom.helpNewTicketBtn.hidden = isAdmin;
+
   if (dom.desktopNavTechItem) dom.desktopNavTechItem.hidden = !isTech;
   if (dom.mobileNavTechItem) dom.mobileNavTechItem.hidden = !isTech;
   if (dom.desktopNavAdminItem) dom.desktopNavAdminItem.hidden = !isAdmin;
@@ -584,6 +609,11 @@ function populateSelectCatalogs() {
   fillSelectWithOptions(dom.techFilterPriority, 'Prioridad', prioEntries);
   fillSelectWithOptions(dom.techFilterAssignee, 'Asignación', techEntries, true);
   fillSelectWithOptions(dom.techAssignSelect, 'Sin asignar', techEntries);
+
+  // Filtros combinables del Panel Admin
+  fillSelectWithOptions(dom.adminFilterPriority, 'Prioridad', prioEntries);
+  fillSelectWithOptions(dom.adminFilterCategory, 'Categoría', catEntries);
+  fillSelectWithOptions(dom.adminFilterAssignee, 'Técnico', techEntries, true);
 
   if (dom.priorityGuideText) {
     dom.priorityGuideText.textContent =
@@ -626,8 +656,7 @@ function renderNotifications() {
   if (state.notifications.length === 0) {
     dom.notificationsEmptyState.hidden = false;
     if (dom.notificationsEmptyText) {
-      dom.notificationsEmptyText.textContent =
-        'No tienes notificaciones pendientes. Te avisaremos aquí cuando haya respuestas o cambios de estado.';
+      dom.notificationsEmptyText.textContent = 'No tienes notificaciones pendientes.';
     }
     return;
   }
@@ -637,16 +666,14 @@ function renderNotifications() {
     const item = document.createElement('article');
     item.className = `notification-item${notif.read ? '' : ' notification-item--unread'}`;
     item.style.cursor = 'pointer';
-
     const title = document.createElement('p');
     title.className = 'notification-item__title';
     title.textContent = notif.title;
-
     const meta = document.createElement('p');
     meta.className = 'notification-item__meta';
     meta.textContent = `${notif.time} • Pulsa para ver el ticket`;
-
     item.append(title, meta);
+
     item.addEventListener('click', () => {
       notif.read = true;
       closeHeaderPopovers();
@@ -684,6 +711,9 @@ function switchView(viewName, options = {}) {
   }
   if (viewName === 'technician' && state.sessionRole !== 'technician') {
     viewName = state.sessionRole === 'admin' ? 'admin' : 'tickets';
+  }
+  if (viewName === 'tickets' && state.sessionRole === 'admin') {
+    viewName = 'admin';
   }
   if (viewName === 'tickets' && state.sessionRole === 'technician') {
     viewName = 'technician';
@@ -743,9 +773,16 @@ function renderHomeView() {
     let actions;
     if (state.sessionRole === 'admin') {
       actions = [
-        { label: 'Abrir Panel Admin', hint: 'KPIs globales, porcentajes por técnico y alertas críticas.', onClick: () => switchView('admin') },
-        { label: 'Consultar listado de tickets', hint: 'Explora el portal de incidencias como vista operativa.', onClick: () => switchView('tickets') },
-        { label: 'Consultar guías en el Centro de Ayuda', hint: 'Revisa las guías rápidas publicadas para los usuarios.', onClick: () => switchView('help') }
+        { label: 'Abrir Panel Admin', hint: 'KPIs globales, balanceo de carga TIC y métricas en tiempo real.', onClick: () => switchView('admin') },
+        {
+          label: 'Revisar alertas críticas y SLA',
+          hint: 'Accede directamente a incidencias de prioridad alta o con SLA excedido.',
+          onClick: () => {
+            switchView('admin');
+            setTimeout(() => dom.adminCriticalSection?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+          }
+        },
+        { label: 'Consultar guías en el Centro de Ayuda', hint: 'Revisa las guías rápidas publicadas para los empleados.', onClick: () => switchView('help') }
       ];
     } else if (state.sessionRole === 'technician') {
       actions = [
@@ -753,11 +790,7 @@ function renderHomeView() {
         {
           label: 'Ver tickets sin asignar',
           hint: 'Filtra directamente las incidencias pendientes de tomar.',
-          onClick: () => {
-            state.techActiveQueue = 'unassigned';
-            switchView('technician');
-            renderTechWorkspace();
-          }
+          onClick: () => { state.techActiveQueue = 'unassigned'; switchView('technician'); renderTechWorkspace(); }
         },
         { label: 'Consultar guías en el Centro de Ayuda', hint: 'Revisa las guías rápidas publicadas para el equipo.', onClick: () => switchView('help') }
       ];
@@ -767,12 +800,7 @@ function renderHomeView() {
         {
           label: 'Revisar tickets esperando mi respuesta',
           hint: 'Filtra las incidencias donde soporte solicitó datos.',
-          onClick: () => {
-            state.activeTab = 'waiting';
-            switchView('tickets');
-            renderActiveTab();
-            renderTicketList();
-          }
+          onClick: () => { state.activeTab = 'waiting'; switchView('tickets'); renderActiveTab(); renderTicketList(); }
         },
         { label: 'Consultar guías en el Centro de Ayuda', hint: 'Soluciones rápidas sobre VPN, ERP, accesos e inventario.', onClick: () => switchView('help') }
       ];
@@ -910,10 +938,7 @@ function renderHelpCenter() {
   if (filteredGuides.length === 0) {
     dom.helpEmptyState.hidden = false;
     if (dom.helpEmptyTitle) dom.helpEmptyTitle.textContent = 'No encontramos guías para esa búsqueda';
-    if (dom.helpEmptyDescription) {
-      dom.helpEmptyDescription.textContent =
-        'Intenta con otras palabras clave o pulsa "+ Nuevo Ticket" para que el equipo de soporte te ayude.';
-    }
+    if (dom.helpEmptyDescription) dom.helpEmptyDescription.textContent = 'Prueba con otras palabras clave.';
     return;
   }
   dom.helpEmptyState.hidden = true;
@@ -935,10 +960,7 @@ function renderHelpCenter() {
     card.append(badge, title, text);
     card.addEventListener('click', () => openHelpGuideModal(guide));
     card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openHelpGuideModal(guide);
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHelpGuideModal(guide); }
     });
     dom.helpGuidesList.appendChild(card);
   });
@@ -976,7 +998,7 @@ function toggleProfileMenu() {
 }
 
 // ============================================================================
-// 9. LISTADO Y FILTROS DE TICKETS (USUARIO FINAL)
+// 9. LISTADO Y FILTROS (USUARIO FINAL)
 // ============================================================================
 
 function syncFilterInputs() {
@@ -1056,8 +1078,8 @@ function renderTicketList() {
       }
       if (dom.ticketListEmptyDescription) {
         dom.ticketListEmptyDescription.textContent = hasAnyTickets
-          ? 'Prueba a restablecer los filtros o cambiar de pestaña para ver tus incidencias.'
-          : 'Pulsa "Nuevo Ticket" para reportar una incidencia y hacerle seguimiento desde aquí.';
+          ? 'Prueba a restablecer los filtros o cambiar de pestaña.'
+          : 'Pulsa "Nuevo Ticket" para reportar una incidencia.';
       }
       if (dom.emptyClearFiltersBtn) dom.emptyClearFiltersBtn.hidden = !hasAnyTickets;
     }
@@ -1092,7 +1114,6 @@ function renderTicketList() {
     const title = document.createElement('h3');
     title.className = 'ticket-card__title';
     title.textContent = ticket.subject;
-
     const meta = document.createElement('p');
     meta.className = 'ticket-card__meta';
     meta.textContent = `${getCategoryLabel(ticket.category)} • Prioridad ${getPriorityLabel(ticket.priority)}`;
@@ -1154,17 +1175,14 @@ function renderTicketList() {
 }
 
 // ============================================================================
-// 10. DETALLE DEL TICKET, HILO Y ENCUESTA CSAT
+// 10. DETALLE DEL TICKET, HILO Y CSAT
 // ============================================================================
 
 function renderDynamicFieldsList(container, dynamicFields) {
   if (!container) return;
   container.innerHTML = '';
   const entries = Object.entries(dynamicFields || {}).filter(([, val]) => Boolean(val));
-  if (entries.length === 0) {
-    container.hidden = true;
-    return;
-  }
+  if (entries.length === 0) { container.hidden = true; return; }
   container.hidden = false;
   entries.forEach(([key, val]) => {
     const wrapper = document.createElement('div');
@@ -1297,10 +1315,7 @@ function renderTicketDetail(ticket) {
 
 function renderCSATBox(ticket) {
   if (!dom.csatSurveyBox) return;
-  if (ticket.status !== 'resolved') {
-    dom.csatSurveyBox.hidden = true;
-    return;
-  }
+  if (ticket.status !== 'resolved') { dom.csatSurveyBox.hidden = true; return; }
   dom.csatSurveyBox.hidden = false;
   if (ticket.csat) {
     if (dom.csatSurveyForm) dom.csatSurveyForm.hidden = true;
@@ -1605,7 +1620,7 @@ async function handleTechCopyTicketId() {
 }
 
 // ============================================================================
-// 12. PANEL EJECUTIVO DEL ADMINISTRADOR / JEFE
+// 12. PANEL EJECUTIVO DEL ADMINISTRADOR (MEJORAS COMPLETAS)
 // ============================================================================
 
 function setAdminErrorBanner(message) {
@@ -1614,7 +1629,7 @@ function setAdminErrorBanner(message) {
   dom.adminErrorBanner.hidden = !message;
 }
 
-function createProgressMetricCell(percentValue, muted = false) {
+function createProgressMetricCell(percentValue, fillModifier = '') {
   const td = document.createElement('td');
   const wrap = document.createElement('div');
   wrap.className = 'admin-table__metric';
@@ -1623,7 +1638,7 @@ function createProgressMetricCell(percentValue, muted = false) {
   const track = document.createElement('div');
   track.className = 'admin-progress';
   const fill = document.createElement('div');
-  fill.className = `admin-progress__fill${muted ? ' admin-progress__fill--muted' : ''}`;
+  fill.className = `admin-progress__fill${fillModifier ? ` ${fillModifier}` : ''}`;
 
   if (percentValue === null || percentValue === undefined) {
     label.textContent = '—';
@@ -1639,7 +1654,7 @@ function createProgressMetricCell(percentValue, muted = false) {
   return td;
 }
 
-function renderAdminBreakdown(container, items) {
+function renderAdminBreakdown(container, items, semanticType = '') {
   if (!container) return;
   container.innerHTML = '';
   if (!Array.isArray(items) || items.length === 0) {
@@ -1649,6 +1664,7 @@ function renderAdminBreakdown(container, items) {
     container.appendChild(empty);
     return;
   }
+
   items.forEach((item) => {
     const row = document.createElement('div');
     row.className = 'admin-bar-item';
@@ -1661,14 +1677,73 @@ function renderAdminBreakdown(container, items) {
     value.className = 'admin-bar-item__value';
     value.textContent = `${item.count} (${clampPercent(item.percentage)}%)`;
     header.append(label, value);
+
     const track = document.createElement('div');
     track.className = 'admin-progress';
     const fill = document.createElement('div');
-    fill.className = 'admin-progress__fill';
+    const modifier =
+      semanticType === 'status' || semanticType === 'priority'
+        ? ` admin-progress__fill--${item.key}`
+        : '';
+    fill.className = `admin-progress__fill${modifier}`;
     fill.style.width = `${clampPercent(item.percentage)}%`;
+
     track.appendChild(fill);
     row.append(header, track);
     container.appendChild(row);
+  });
+}
+
+function renderAdminRecentCsat(recentCsat = []) {
+  if (!dom.adminRecentCsatList || !dom.adminRecentCsatEmpty) return;
+  if (dom.adminRecentCsatCount) dom.adminRecentCsatCount.textContent = String(recentCsat.length);
+  dom.adminRecentCsatList.innerHTML = '';
+
+  if (recentCsat.length === 0) {
+    dom.adminRecentCsatEmpty.hidden = false;
+    return;
+  }
+
+  dom.adminRecentCsatEmpty.hidden = true;
+  recentCsat.slice(0, 6).forEach((entry) => {
+    const card = document.createElement('article');
+    card.className = 'admin-csat-card';
+
+    const header = document.createElement('div');
+    header.className = 'admin-csat-card__header';
+    const idTag = document.createElement('span');
+    idTag.className = 'ticket-id-tag';
+    idTag.textContent = entry.ticketId;
+
+    const stars = '★'.repeat(entry.rating) + '☆'.repeat(Math.max(0, 5 - entry.rating));
+    const ratingSpan = document.createElement('span');
+    ratingSpan.className = 'admin-csat-card__rating';
+    ratingSpan.textContent = `${stars} (${entry.rating}/5)`;
+    header.append(idTag, ratingSpan);
+
+    const subject = document.createElement('h3');
+    subject.className = 'admin-csat-card__subject';
+    subject.textContent = entry.subject;
+
+    const comment = document.createElement('p');
+    comment.className = 'admin-csat-card__comment';
+    comment.textContent = entry.comment ? `“${entry.comment}”` : 'Sin comentario adicional.';
+
+    const footer = document.createElement('div');
+    footer.className = 'admin-csat-card__footer';
+    const meta = document.createElement('span');
+    const dateStr = entry.submittedAt ? ` • ${formatIsoDateTime(entry.submittedAt)}` : '';
+    meta.textContent = `Técnico: ${entry.technicianName}${dateStr}`;
+
+    const auditLink = document.createElement('button');
+    auditLink.type = 'button';
+    auditLink.className = 'link-button';
+    auditLink.textContent = 'Auditar';
+    auditLink.addEventListener('click', () => openAdminAuditModal(entry.ticketId));
+
+    footer.append(meta, auditLink);
+    card.append(header, subject, comment, footer);
+    dom.adminRecentCsatList.appendChild(card);
   });
 }
 
@@ -1682,7 +1757,6 @@ async function handleAdminAssignChange(ticketId, nextAssignee, selectEl) {
     });
     upsertTicketInState(data.ticket);
     renderKPIsAndCounts();
-    renderTicketList();
     await refreshAndRenderAdminDashboard();
   } catch (err) {
     setAdminErrorBanner(err.message || 'No se pudo reasignar el ticket.');
@@ -1690,8 +1764,50 @@ async function handleAdminAssignChange(ticketId, nextAssignee, selectEl) {
   }
 }
 
-function createAdminTicketRow(ticket, isCritical = false) {
+async function handleAdminStatusChange(ticketId, nextStatus, selectEl) {
+  if (!ticketId || !STATUS_META[nextStatus]) return;
+  if (selectEl) selectEl.disabled = true;
+  try {
+    const data = await apiFetch(`/api/tickets/${encodeURIComponent(ticketId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus, actorName: `${state.user.name} (Admin)` })
+    });
+    upsertTicketInState(data.ticket);
+    await fetchNotifications();
+    renderKPIsAndCounts();
+    renderNotifications();
+    await refreshAndRenderAdminDashboard();
+  } catch (err) {
+    setAdminErrorBanner(err.message || 'No se pudo actualizar el estado del ticket.');
+    if (selectEl) selectEl.disabled = false;
+  }
+}
+
+async function handleAdminDeleteTicket(ticketId) {
+  if (!ticketId) return;
+  const confirmed = window.confirm(
+    `¿Seguro que deseas eliminar permanentemente el ticket ${ticketId}? Esta acción borrará la incidencia y sus notificaciones asociadas.`
+  );
+  if (!confirmed) return;
+
+  try {
+    await apiFetch(`/api/tickets/${encodeURIComponent(ticketId)}`, { method: 'DELETE' });
+    state.tickets = state.tickets.filter((t) => t.id !== ticketId);
+    if (state.adminAuditTicketId === ticketId) closeAdminAuditModal();
+    await fetchNotifications();
+    renderKPIsAndCounts();
+    renderNotifications();
+    await refreshAndRenderAdminDashboard();
+  } catch (err) {
+    setAdminErrorBanner(err.message || 'No se pudo eliminar el ticket.');
+  }
+}
+
+function createAdminTicketRow(ticket, options = {}) {
+  const { isCritical = false, showDelete = false } = options;
   const statusInfo = STATUS_META[ticket.status] || STATUS_META.open;
+  const slaInfo = ticket.slaAlert ? ticket : state.adminMetrics?.slaByTicketId?.[ticket.id];
+
   const row = document.createElement('article');
   row.className = `admin-ticket-row${isCritical ? ' admin-ticket-row--critical' : ''}`;
 
@@ -1699,16 +1815,27 @@ function createAdminTicketRow(ticket, isCritical = false) {
   info.className = 'admin-ticket-row__info';
   const badges = document.createElement('div');
   badges.className = 'admin-ticket-row__badges';
+
   const idTag = document.createElement('span');
   idTag.className = 'ticket-id-tag';
   idTag.textContent = ticket.id;
+
   const statusBadge = document.createElement('span');
   statusBadge.className = `status-badge ${statusInfo.badgeClass}`;
   statusBadge.textContent = statusInfo.label;
+
   const priorityBadge = document.createElement('span');
   priorityBadge.className = `status-badge ${ticket.priority === 'alta' ? 'status-badge--waiting' : 'status-badge--open'}`;
   priorityBadge.textContent = `Prioridad ${getPriorityLabel(ticket.priority)}`;
+
   badges.append(idTag, statusBadge, priorityBadge);
+
+  if (slaInfo?.slaAlert) {
+    const slaBadge = document.createElement('span');
+    slaBadge.className = 'admin-sla-badge';
+    slaBadge.textContent = slaInfo.slaAlert;
+    badges.appendChild(slaBadge);
+  }
 
   const title = document.createElement('h3');
   title.className = 'admin-ticket-row__title';
@@ -1720,6 +1847,7 @@ function createAdminTicketRow(ticket, isCritical = false) {
 
   const controls = document.createElement('div');
   controls.className = 'admin-ticket-row__controls';
+
   const assignSelect = document.createElement('select');
   assignSelect.className = 'filter-select';
   assignSelect.setAttribute('aria-label', `Asignar ticket ${ticket.id}`);
@@ -1727,46 +1855,104 @@ function createAdminTicketRow(ticket, isCritical = false) {
   assignSelect.value = ticket.assignedTo || '';
   assignSelect.addEventListener('change', (e) => handleAdminAssignChange(ticket.id, e.target.value, assignSelect));
 
+  const statusSelect = document.createElement('select');
+  statusSelect.className = 'filter-select';
+  statusSelect.setAttribute('aria-label', `Cambiar estado de ${ticket.id}`);
+  Object.entries(STATUS_META).forEach(([key, cfg]) => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = cfg.label;
+    statusSelect.appendChild(opt);
+  });
+  statusSelect.value = ticket.status;
+  statusSelect.addEventListener('change', (e) => handleAdminStatusChange(ticket.id, e.target.value, statusSelect));
+
   const auditBtn = document.createElement('button');
   auditBtn.type = 'button';
   auditBtn.className = 'btn btn--secondary btn--sm';
   auditBtn.textContent = 'Auditar';
   auditBtn.addEventListener('click', () => openAdminAuditModal(ticket.id));
-  controls.append(assignSelect, auditBtn);
+
+  controls.append(assignSelect, statusSelect, auditBtn);
+
+  if (showDelete) {
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn btn--danger-outline btn--sm';
+    deleteBtn.textContent = 'Eliminar';
+    deleteBtn.addEventListener('click', () => handleAdminDeleteTicket(ticket.id));
+    controls.appendChild(deleteBtn);
+  }
+
   row.append(info, controls);
   return row;
 }
 
+function getAdminFilteredTickets() {
+  const queryNorm = normalizeText(state.adminSearchQuery);
+  return state.tickets.filter((ticket) => {
+    if (state.adminStatusFilter && ticket.status !== state.adminStatusFilter) return false;
+    if (state.adminPriorityFilter && ticket.priority !== state.adminPriorityFilter) return false;
+    if (state.adminCategoryFilter && ticket.category !== state.adminCategoryFilter) return false;
+    if (state.adminAssigneeFilter === 'unassigned' && ticket.assignedTo) return false;
+    if (
+      state.adminAssigneeFilter &&
+      state.adminAssigneeFilter !== 'unassigned' &&
+      ticket.assignedTo !== state.adminAssigneeFilter
+    ) {
+      return false;
+    }
+    if (queryNorm) {
+      return normalizeText(
+        [
+          ticket.id, ticket.subject, ticket.requesterName, ticket.requesterDepartment, ticket.requesterEmail,
+          getCategoryLabel(ticket.category), getPriorityLabel(ticket.priority),
+          getTechnicianLabel(ticket.assignedTo), STATUS_META[ticket.status]?.label || ''
+        ].join(' ')
+      ).includes(queryNorm);
+    }
+    return true;
+  });
+}
+
+function resetAdminFilters() {
+  state.adminSearchQuery = '';
+  state.adminStatusFilter = '';
+  state.adminPriorityFilter = '';
+  state.adminCategoryFilter = '';
+  state.adminAssigneeFilter = '';
+  if (dom.adminAuditSearchInput) dom.adminAuditSearchInput.value = '';
+  if (dom.globalSearchInput && state.activeView === 'admin') dom.globalSearchInput.value = '';
+  if (dom.adminFilterStatus) dom.adminFilterStatus.value = '';
+  if (dom.adminFilterPriority) dom.adminFilterPriority.value = '';
+  if (dom.adminFilterCategory) dom.adminFilterCategory.value = '';
+  if (dom.adminFilterAssignee) dom.adminFilterAssignee.value = '';
+  renderAdminAuditTicketsList();
+}
+
 function renderAdminAuditTicketsList() {
   if (!dom.adminAllTicketsList || !dom.adminAllTicketsEmpty) return;
-  const queryNorm = normalizeText(state.adminSearchQuery);
-  const filtered = state.tickets.filter((ticket) => {
-    if (!queryNorm) return true;
-    return normalizeText(
-      [
-        ticket.id, ticket.subject, ticket.requesterName, ticket.requesterDepartment, ticket.requesterEmail,
-        getCategoryLabel(ticket.category), getPriorityLabel(ticket.priority),
-        getTechnicianLabel(ticket.assignedTo), STATUS_META[ticket.status]?.label || ''
-      ].join(' ')
-    ).includes(queryNorm);
-  });
+  const filtered = getAdminFilteredTickets();
 
   dom.adminAllTicketsList.innerHTML = '';
   dom.adminAllTicketsEmpty.hidden = filtered.length > 0;
   filtered.forEach((ticket) => {
-    const isCritical = ticket.status !== 'resolved' && ticket.priority === 'alta' && (ticket.status === 'open' || !ticket.assignedTo);
-    dom.adminAllTicketsList.appendChild(createAdminTicketRow(ticket, isCritical));
+    const isCritical =
+      Boolean(state.adminMetrics?.slaByTicketId?.[ticket.id]?.isStagnant) ||
+      (ticket.status !== 'resolved' && ticket.priority === 'alta' && (ticket.status === 'open' || !ticket.assignedTo));
+    dom.adminAllTicketsList.appendChild(createAdminTicketRow(ticket, { isCritical, showDelete: true }));
   });
 }
 
 function renderAdminDashboard() {
   const metrics = state.adminMetrics;
   if (!metrics) return;
-  const { overview, technicians = [], unassigned, breakdowns, criticalTickets = [] } = metrics;
+  const { overview, technicians = [], unassigned, breakdowns, criticalTickets = [], recentCsat = [] } = metrics;
 
+  // 1. KPIs globales + tiempo medio de resolución
   if (dom.adminKpiTotal) dom.adminKpiTotal.textContent = String(overview.totalTickets ?? 0);
   if (dom.adminKpiTotalSub) {
-    const activeTotal = Math.max(0, (overview.totalTickets ?? 0) - (overview.resolvedCount ?? 0));
+    const activeTotal = overview.activeTicketsCount ?? Math.max(0, (overview.totalTickets ?? 0) - (overview.resolvedCount ?? 0));
     dom.adminKpiTotalSub.textContent = `${activeTotal} activas • ${overview.resolvedCount ?? 0} resueltas`;
   }
   const globalPct = clampPercent(overview.globalResolutionRate ?? 0);
@@ -1774,27 +1960,50 @@ function renderAdminDashboard() {
   if (dom.adminKpiResolutionBar) dom.adminKpiResolutionBar.style.width = `${globalPct}%`;
   if (dom.adminKpiResolutionSub) dom.adminKpiResolutionSub.textContent = `${overview.resolvedCount ?? 0} de ${overview.totalTickets ?? 0} resueltas`;
   if (dom.adminKpiUnassigned) dom.adminKpiUnassigned.textContent = String(overview.unassignedActiveCount ?? 0);
+  if (dom.adminKpiUnassignedSub) {
+    dom.adminKpiUnassignedSub.textContent =
+      overview.stagnantCount > 0
+        ? `${overview.stagnantCount} ticket(s) con SLA excedido`
+        : 'Pendientes de tomar por TIC';
+  }
 
   if (dom.adminKpiCsat) {
     dom.adminKpiCsat.textContent = overview.avgCsat === null || overview.avgCsat === undefined ? '—' : `${overview.avgCsat} / 5`;
   }
   if (dom.adminKpiCsatSub) {
-    const parts = [overview.csatResponsesCount > 0 ? `${overview.csatResponsesCount} encuesta(s)` : 'Sin encuestas aún'];
-    if (overview.avgResolutionHours !== null && overview.avgResolutionHours !== undefined) {
-      parts.push(`~${overview.avgResolutionHours} h resolución media`);
-    }
-    dom.adminKpiCsatSub.textContent = parts.join(' • ');
+    dom.adminKpiCsatSub.textContent = overview.csatResponsesCount > 0 ? `${overview.csatResponsesCount} encuesta(s) registradas` : 'Sin encuestas aún';
+  }
+  if (dom.adminKpiResolutionTime) {
+    dom.adminKpiResolutionTime.textContent =
+      overview.avgResolutionHours !== null && overview.avgResolutionHours !== undefined
+        ? `Tiempo medio de resolución: ~${overview.avgResolutionHours} h`
+        : 'Tiempo medio de resolución: —';
   }
 
+  // 2. Tabla de rendimiento y carga por técnico
   if (dom.adminTechTableBody) {
     dom.adminTechTableBody.innerHTML = '';
     const rows = [...technicians, ...(unassigned ? [{ ...unassigned, isUnassigned: true }] : [])];
     rows.forEach((row) => {
       const tr = document.createElement('tr');
       if (row.isUnassigned) tr.className = 'admin-table__row--unassigned';
+
       const tdName = document.createElement('td');
       tdName.className = 'admin-table__tech-name';
-      tdName.textContent = row.name;
+      tdName.appendChild(document.createTextNode(row.name));
+      if (row.isOverloaded) {
+        const overBadge = document.createElement('span');
+        overBadge.className = 'admin-overload-badge';
+        overBadge.textContent = 'Sobrecarga';
+        tdName.appendChild(overBadge);
+      }
+      if (!row.isUnassigned && Array.isArray(row.specialties) && row.specialties.length > 0) {
+        const specSpan = document.createElement('span');
+        specSpan.className = 'admin-tech-specialty';
+        specSpan.textContent = row.specialties.map((s) => getCategoryLabel(s)).join(' • ');
+        tdName.appendChild(specSpan);
+      }
+
       const tdAssigned = document.createElement('td');
       tdAssigned.className = 'is-num';
       tdAssigned.textContent = String(row.assignedTotal ?? 0);
@@ -1804,27 +2013,47 @@ function renderAdminDashboard() {
       const tdResolved = document.createElement('td');
       tdResolved.className = 'is-num';
       tdResolved.textContent = String(row.resolvedCount ?? 0);
-      const tdIndividual = createProgressMetricCell(row.resolutionRateIndividual, Boolean(row.isUnassigned));
-      const tdTeamShare = createProgressMetricCell(row.teamResolvedShare ?? 0, Boolean(row.isUnassigned));
+
+      const loadModifier = row.isUnassigned
+        ? 'admin-progress__fill--muted'
+        : row.isOverloaded
+          ? 'admin-progress__fill--overload'
+          : 'admin-progress__fill--in-progress';
+      const tdLoad = createProgressMetricCell(row.activeLoadShare ?? 0, loadModifier);
+
+      const resModifier = row.isUnassigned ? 'admin-progress__fill--muted' : 'admin-progress__fill--resolved';
+      const tdIndividual = createProgressMetricCell(row.resolutionRateIndividual, resModifier);
+      const tdTeamShare = createProgressMetricCell(row.teamResolvedShare ?? 0, row.isUnassigned ? 'admin-progress__fill--muted' : '');
+
       const tdCsat = document.createElement('td');
       tdCsat.className = 'is-num';
       tdCsat.textContent = row.avgCsat === null || row.avgCsat === undefined ? '—' : `${row.avgCsat} / 5`;
-      tr.append(tdName, tdAssigned, tdActive, tdResolved, tdIndividual, tdTeamShare, tdCsat);
+
+      tr.append(tdName, tdAssigned, tdActive, tdResolved, tdLoad, tdIndividual, tdTeamShare, tdCsat);
       dom.adminTechTableBody.appendChild(tr);
     });
   }
 
-  renderAdminBreakdown(dom.adminBreakdownStatus, breakdowns?.byStatus);
+  // 3. Distribuciones semánticas
+  renderAdminBreakdown(dom.adminBreakdownStatus, breakdowns?.byStatus, 'status');
   renderAdminBreakdown(dom.adminBreakdownCategory, breakdowns?.byCategory);
-  renderAdminBreakdown(dom.adminBreakdownPriority, breakdowns?.byPriority);
+  renderAdminBreakdown(dom.adminBreakdownPriority, breakdowns?.byPriority, 'priority');
   renderAdminBreakdown(dom.adminBreakdownDepartment, breakdowns?.byDepartment);
 
+  // 4. Últimas valoraciones CSAT
+  renderAdminRecentCsat(recentCsat);
+
+  // 5. Alertas críticas y SLA
   if (dom.adminCriticalCount) dom.adminCriticalCount.textContent = String(criticalTickets.length);
   if (dom.adminCriticalList && dom.adminCriticalEmpty) {
     dom.adminCriticalList.innerHTML = '';
     dom.adminCriticalEmpty.hidden = criticalTickets.length > 0;
-    criticalTickets.forEach((ticket) => dom.adminCriticalList.appendChild(createAdminTicketRow(ticket, true)));
+    criticalTickets.forEach((ticket) => {
+      dom.adminCriticalList.appendChild(createAdminTicketRow(ticket, { isCritical: true, showDelete: false }));
+    });
   }
+
+  // 6. Supervisión general
   renderAdminAuditTicketsList();
 }
 
@@ -1840,8 +2069,60 @@ async function refreshAndRenderAdminDashboard() {
   }
 }
 
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function handleAdminExportCsv() {
+  const rowsToExport = getAdminFilteredTickets();
+  const headers = [
+    'ID', 'Asunto', 'Solicitante', 'Departamento', 'Categoría', 'Prioridad',
+    'Estado', 'Técnico asignado', 'Fecha creación', 'Fecha resolución', 'Horas resolución', 'CSAT'
+  ];
+
+  const lines = [headers.map(escapeCsvCell).join(',')];
+  rowsToExport.forEach((t) => {
+    const row = [
+      t.id,
+      t.subject,
+      t.requesterName || '',
+      t.requesterDepartment || '',
+      getCategoryLabel(t.category),
+      getPriorityLabel(t.priority),
+      STATUS_META[t.status]?.label || t.status,
+      getTechnicianLabel(t.assignedTo),
+      t.createdAtLabel || t.createdAt || '',
+      t.resolvedAt ? formatIsoDateTime(t.resolvedAt) : '',
+      computeTicketResolutionHours(t),
+      t.csat?.rating ? `${t.csat.rating}/5` : ''
+    ];
+    lines.push(row.map(escapeCsvCell).join(','));
+  });
+
+  // Prefijo UTF-8 BOM para que Excel muestre tildes y eñes correctamente
+  const csvContent = `\uFEFF${lines.join('\r\n')}`;
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const today = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `TicketJC-reporte-admin-${today}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 async function openAdminAuditModal(ticketId) {
   if (!dom.adminAuditModal || !ticketId) return;
+  state.adminAuditTicketId = ticketId;
+  if (dom.adminAuditNoteFeedback) { dom.adminAuditNoteFeedback.hidden = true; dom.adminAuditNoteFeedback.textContent = ''; }
+  if (dom.adminAuditNoteTextarea) dom.adminAuditNoteTextarea.value = '';
+
   let ticket = state.tickets.find((t) => t.id === ticketId) || null;
   try {
     const freshTicket = await fetchTicketById(ticketId);
@@ -1880,8 +2161,42 @@ async function openAdminAuditModal(ticketId) {
 
 function closeAdminAuditModal() {
   if (!dom.adminAuditModal) return;
+  state.adminAuditTicketId = null;
   dom.adminAuditModal.classList.remove('is-open');
   dom.adminAuditModal.setAttribute('aria-hidden', 'true');
+}
+
+async function handleAdminAuditNoteSubmit(event) {
+  event.preventDefault();
+  const ticketId = state.adminAuditTicketId;
+  const text = dom.adminAuditNoteTextarea?.value.trim() || '';
+  if (!ticketId || !text) return;
+
+  if (dom.adminAuditNoteSubmitBtn) dom.adminAuditNoteSubmitBtn.disabled = true;
+  try {
+    const data = await apiFetch(`/api/tickets/${encodeURIComponent(ticketId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({
+        text,
+        visibility: 'internal',
+        role: 'agent',
+        author: `${state.user.name} (Admin)`,
+        avatar: state.user.avatar,
+        attachments: []
+      })
+    });
+    upsertTicketInState(data.ticket);
+    renderThreadMessages(dom.adminAuditThread, data.ticket.messages, { includeInternal: true });
+    if (dom.adminAuditNoteTextarea) dom.adminAuditNoteTextarea.value = '';
+    if (dom.adminAuditNoteFeedback) {
+      dom.adminAuditNoteFeedback.textContent = 'Nota interna guardada para el equipo de soporte TIC.';
+      dom.adminAuditNoteFeedback.hidden = false;
+    }
+  } catch (err) {
+    setAdminErrorBanner(err.message || 'No se pudo guardar la nota interna.');
+  } finally {
+    if (dom.adminAuditNoteSubmitBtn) dom.adminAuditNoteSubmitBtn.disabled = false;
+  }
 }
 
 // ============================================================================
@@ -1893,10 +2208,7 @@ async function selectTicket(ticketId, options = {}) {
   state.selectedTicketId = ticketId;
   if (toggleMobilePreview) {
     if (state.expandedMobileCards.has(ticketId)) state.expandedMobileCards.delete(ticketId);
-    else {
-      state.expandedMobileCards.clear();
-      state.expandedMobileCards.add(ticketId);
-    }
+    else { state.expandedMobileCards.clear(); state.expandedMobileCards.add(ticketId); }
   }
   renderTicketList();
   try {
@@ -1933,9 +2245,7 @@ async function updateTicketStatus(newStatus) {
     renderNotifications();
     renderTicketList();
     if (state.sessionRole === 'technician') renderTechWorkspace();
-    if (state.sessionRole === 'admin' && state.activeView === 'admin') await refreshAndRenderAdminDashboard();
   } catch (err) {
-    console.error('[TicketJC] Error al actualizar estado:', err);
     alert(err.message || 'No se pudo actualizar el estado del ticket.');
   }
 }
@@ -1982,7 +2292,6 @@ async function handleCsatSubmit(event) {
     });
     upsertTicketInState(data.ticket);
     renderTicketDetail(data.ticket);
-    if (state.sessionRole === 'admin' && state.activeView === 'admin') await refreshAndRenderAdminDashboard();
   } catch (err) {
     alert(err.message || 'No se pudo registrar la valoración.');
   }
@@ -1991,8 +2300,7 @@ async function handleCsatSubmit(event) {
 function renderDynamicFormFields(categoryKey) {
   if (!dom.dynamicFieldsContainer) return;
   dom.dynamicFieldsContainer.innerHTML = '';
-  const fields = CATEGORY_CONFIG[categoryKey]?.dynamicFields || [];
-  fields.forEach((field) => {
+  (CATEGORY_CONFIG[categoryKey]?.dynamicFields || []).forEach((field) => {
     const group = document.createElement('div');
     group.className = 'form-group';
     const label = document.createElement('label');
@@ -2012,8 +2320,7 @@ function renderDynamicFormFields(categoryKey) {
 }
 
 function updatePriorityHint(priorityKey) {
-  if (!dom.newPriorityHint) return;
-  dom.newPriorityHint.textContent = PRIORITY_CONFIG[priorityKey]?.hint || '';
+  if (dom.newPriorityHint) dom.newPriorityHint.textContent = PRIORITY_CONFIG[priorityKey]?.hint || '';
 }
 
 function setCreateModalExpanded(isOpen) {
@@ -2061,12 +2368,7 @@ async function handleCreateTicketSubmit(event) {
     const data = await apiFetch('/api/tickets', {
       method: 'POST',
       body: JSON.stringify({
-        subject,
-        category,
-        priority,
-        description,
-        dynamicFields,
-        attachments,
+        subject, category, priority, description, dynamicFields, attachments,
         requesterName: state.defaultUser.name,
         requesterDepartment: state.defaultUser.department,
         requesterEmail: state.defaultUser.email
@@ -2084,19 +2386,10 @@ async function handleCreateTicketSubmit(event) {
     renderKPIsAndCounts();
     renderNotifications();
     renderTicketList();
-    if (state.sessionRole === 'technician') {
-      switchView('technician');
-      renderTechWorkspace();
-    } else if (state.sessionRole === 'admin') {
-      switchView('admin');
-    } else {
-      state.activeTab = 'all';
-      switchView('tickets');
-      renderActiveTab();
-      renderTicketList();
-    }
+    if (state.sessionRole === 'technician') { switchView('technician'); renderTechWorkspace(); }
+    else if (state.sessionRole === 'admin') { switchView('admin'); }
+    else { state.activeTab = 'all'; switchView('tickets'); renderActiveTab(); renderTicketList(); }
   } catch (err) {
-    console.error('[TicketJC] Error al crear ticket:', err);
     alert(err.message || 'No se pudo registrar el ticket.');
   }
 }
@@ -2112,11 +2405,7 @@ function handleLogoutSimulation() {
 
 function bindEvents() {
   document.querySelectorAll('[data-view]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      closeHeaderPopovers();
-      switchView(link.dataset.view);
-    });
+    link.addEventListener('click', (e) => { e.preventDefault(); closeHeaderPopovers(); switchView(link.dataset.view); });
   });
 
   dom.helpButton?.addEventListener('click', () => { closeHeaderPopovers(); switchView('help'); });
@@ -2128,9 +2417,7 @@ function bindEvents() {
     state.notifications.forEach((n) => { n.read = true; });
     renderNotifications();
     renderHomeView();
-    try {
-      await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
-    } catch { /* sin bloquear UI si el endpoint varía */ }
+    try { await apiFetch('/api/notifications/read-all', { method: 'PATCH' }); } catch { /* silencioso */ }
   });
 
   dom.prefNotifyReplies?.addEventListener('change', (e) => {
@@ -2143,22 +2430,15 @@ function bindEvents() {
   });
   dom.logoutButton?.addEventListener('click', handleLogoutSimulation);
 
-  dom.globalSearchForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = dom.globalSearchInput?.value || '';
+  const handleGlobalSearch = (q, isSubmit = false) => {
     if (state.activeView === 'help') { state.helpSearchQuery = q; if (dom.helpSearchInput) dom.helpSearchInput.value = q; renderHelpCenter(); }
     else if (state.activeView === 'admin') { state.adminSearchQuery = q; if (dom.adminAuditSearchInput) dom.adminAuditSearchInput.value = q; renderAdminAuditTicketsList(); }
     else if (state.activeView === 'technician') { state.techSearchQuery = q; if (dom.techSearchInput) dom.techSearchInput.value = q; renderTechWorkspace(); }
-    else { state.searchQuery = q; if (dom.ticketSearchInput) dom.ticketSearchInput.value = q; switchView('tickets'); renderTicketList(); }
-  });
+    else { state.searchQuery = q; if (dom.ticketSearchInput) dom.ticketSearchInput.value = q; if (isSubmit) switchView('tickets'); renderTicketList(); }
+  };
 
-  dom.globalSearchInput?.addEventListener('input', (e) => {
-    const q = e.target.value;
-    if (state.activeView === 'help') { state.helpSearchQuery = q; if (dom.helpSearchInput) dom.helpSearchInput.value = q; renderHelpCenter(); }
-    else if (state.activeView === 'admin') { state.adminSearchQuery = q; if (dom.adminAuditSearchInput) dom.adminAuditSearchInput.value = q; renderAdminAuditTicketsList(); }
-    else if (state.activeView === 'technician') { state.techSearchQuery = q; if (dom.techSearchInput) dom.techSearchInput.value = q; renderTechWorkspace(); }
-    else { state.searchQuery = q; if (dom.ticketSearchInput) dom.ticketSearchInput.value = q; renderTicketList(); }
-  });
+  dom.globalSearchForm?.addEventListener('submit', (e) => { e.preventDefault(); handleGlobalSearch(dom.globalSearchInput?.value || '', true); });
+  dom.globalSearchInput?.addEventListener('input', (e) => handleGlobalSearch(e.target.value, false));
 
   [dom.openCreateTicketBtn, dom.homeNewTicketBtn, dom.techOpenCreateTicketBtn, dom.helpNewTicketBtn, dom.emptyCreateTicketBtn].forEach((btn) => {
     btn?.addEventListener('click', (e) => { e.preventDefault(); openCreateModal(); });
@@ -2187,13 +2467,8 @@ function bindEvents() {
   });
   dom.resetFiltersBtn?.addEventListener('click', resetUserFilters);
   dom.emptyClearFiltersBtn?.addEventListener('click', resetUserFilters);
-
   dom.statusTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      state.activeTab = tab.dataset.status || 'all';
-      renderActiveTab();
-      renderTicketList();
-    });
+    tab.addEventListener('click', () => { state.activeTab = tab.dataset.status || 'all'; renderActiveTab(); renderTicketList(); });
   });
 
   dom.copyTicketIdBtn?.addEventListener('click', handleCopyTicketId);
@@ -2214,10 +2489,7 @@ function bindEvents() {
   dom.techResetFiltersBtn?.addEventListener('click', resetTechFilters);
   dom.techEmptyClearFiltersBtn?.addEventListener('click', resetTechFilters);
   dom.techStatusTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      state.techActiveQueue = tab.dataset.queue || 'all';
-      renderTechWorkspace();
-    });
+    tab.addEventListener('click', () => { state.techActiveQueue = tab.dataset.queue || 'all'; renderTechWorkspace(); });
   });
   dom.techClaimTicketBtn?.addEventListener('click', handleTechClaimTicket);
   dom.techAssignSelect?.addEventListener('change', handleTechAssignChange);
@@ -2225,30 +2497,32 @@ function bindEvents() {
   dom.techReplyForm?.addEventListener('submit', handleTechReplySubmit);
   dom.techCopyTicketIdBtn?.addEventListener('click', handleTechCopyTicketId);
 
+  // Eventos Panel Admin
   dom.adminRefreshBtn?.addEventListener('click', refreshAndRenderAdminDashboard);
-  dom.adminAuditSearchInput?.addEventListener('input', (e) => {
-    state.adminSearchQuery = e.target.value;
-    renderAdminAuditTicketsList();
-  });
+  dom.adminExportCsvBtn?.addEventListener('click', handleAdminExportCsv);
+  dom.adminPrintBtn?.addEventListener('click', () => window.print());
+  dom.adminAuditSearchInput?.addEventListener('input', (e) => { state.adminSearchQuery = e.target.value; renderAdminAuditTicketsList(); });
+  dom.adminFilterStatus?.addEventListener('change', (e) => { state.adminStatusFilter = e.target.value; renderAdminAuditTicketsList(); });
+  dom.adminFilterPriority?.addEventListener('change', (e) => { state.adminPriorityFilter = e.target.value; renderAdminAuditTicketsList(); });
+  dom.adminFilterCategory?.addEventListener('change', (e) => { state.adminCategoryFilter = e.target.value; renderAdminAuditTicketsList(); });
+  dom.adminFilterAssignee?.addEventListener('change', (e) => { state.adminAssigneeFilter = e.target.value; renderAdminAuditTicketsList(); });
+  dom.adminResetFiltersBtn?.addEventListener('click', resetAdminFilters);
   dom.closeAdminAuditBtn?.addEventListener('click', closeAdminAuditModal);
   dom.adminAuditModal?.addEventListener('click', (e) => { if (e.target === dom.adminAuditModal) closeAdminAuditModal(); });
+  dom.adminAuditNoteForm?.addEventListener('submit', handleAdminAuditNoteSubmit);
+  dom.adminAuditDeleteBtn?.addEventListener('click', () => {
+    if (state.adminAuditTicketId) handleAdminDeleteTicket(state.adminAuditTicketId);
+  });
 
   dom.helpSearchInput?.addEventListener('input', (e) => { state.helpSearchQuery = e.target.value; renderHelpCenter(); });
   dom.closeHelpGuideBtn?.addEventListener('click', closeHelpGuideModal);
   dom.helpGuideModal?.addEventListener('click', (e) => { if (e.target === dom.helpGuideModal) closeHelpGuideModal(); });
 
   document.addEventListener('click', (e) => {
-    if (!dom.notificationsWrapper?.contains(e.target) && !dom.userProfileWrapper?.contains(e.target)) {
-      closeHeaderPopovers();
-    }
+    if (!dom.notificationsWrapper?.contains(e.target) && !dom.userProfileWrapper?.contains(e.target)) closeHeaderPopovers();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeHeaderPopovers();
-      closeCreateModal();
-      closeHelpGuideModal();
-      closeAdminAuditModal();
-    }
+    if (e.key === 'Escape') { closeHeaderPopovers(); closeCreateModal(); closeHelpGuideModal(); closeAdminAuditModal(); }
   });
 }
 

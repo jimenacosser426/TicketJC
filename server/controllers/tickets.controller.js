@@ -119,6 +119,41 @@ function sanitizeDynamicFields(rawFields) {
   return clean;
 }
 
+function resolveActorInfo(sessionContext, explicitActorName, explicitAvatar) {
+  const { role, activeTechnicianId, technicians, defaultUser, admin } = sessionContext;
+  const activeTech = technicians?.[activeTechnicianId];
+  const adminProfile = admin || {
+    name: 'Dirección TI',
+    avatar: 'assets/avatar-admin.jpg'
+  };
+
+  let defaultAuthor = `${defaultUser.name} (Usuario)`;
+  let defaultAvatar = defaultUser.avatar;
+  let defaultMessageRole = 'user';
+
+  if (role === 'admin') {
+    defaultAuthor = `${adminProfile.name} (Admin)`;
+    defaultAvatar = adminProfile.avatar || 'assets/avatar-admin.jpg';
+    defaultMessageRole = 'agent';
+  } else if (role === 'technician' && activeTech) {
+    defaultAuthor = `${activeTech.name} - Soporte TI`;
+    defaultAvatar = activeTech.avatar;
+    defaultMessageRole = 'agent';
+  }
+
+  return {
+    author:
+      typeof explicitActorName === 'string' && explicitActorName.trim()
+        ? explicitActorName.trim()
+        : defaultAuthor,
+    avatar:
+      typeof explicitAvatar === 'string' && explicitAvatar.trim()
+        ? explicitAvatar.trim()
+        : defaultAvatar,
+    messageRole: defaultMessageRole
+  };
+}
+
 /**
  * GET /api/tickets
  */
@@ -321,22 +356,15 @@ async function updateTicketStatus(req, res, next) {
     ticket.resolvedAt = status === 'resolved' ? new Date().toISOString() : null;
 
     const now = getNowFormatted();
-    const { role, activeTechnicianId, technicians, defaultUser } = req.sessionContext;
-    const activeTech = technicians[activeTechnicianId];
-    const resolvedActor =
-      typeof actorName === 'string' && actorName.trim()
-        ? actorName.trim()
-        : role === 'technician' && activeTech
-          ? `${activeTech.name} - Soporte TI`
-          : `${defaultUser.name} (Usuario)`;
+    const { defaultUser } = req.sessionContext;
+    const actor = resolveActorInfo(req.sessionContext, actorName);
 
     ticket.messages.push({
       id: `msg-${Date.now()}`,
-      author: resolvedActor,
-      role: role === 'technician' ? 'agent' : 'user',
+      author: actor.author,
+      role: actor.messageRole,
       visibility: 'public',
-      avatar:
-        role === 'technician' && activeTech ? activeTech.avatar : defaultUser.avatar,
+      avatar: actor.avatar,
       time: now.shortTime,
       datetime: now.iso,
       text: `Estado actualizado a "${STATUS_LABELS[status]}".`,
@@ -371,7 +399,7 @@ async function assignTicket(req, res, next) {
   try {
     const ticketId = String(req.params.id || '').trim();
     const { assignedTo, actorName } = req.body || {};
-    const { technicians, activeTechnicianId } = req.sessionContext;
+    const { technicians } = req.sessionContext;
 
     const isValidTech =
       assignedTo === null ||
@@ -396,20 +424,15 @@ async function assignTicket(req, res, next) {
     }
 
     const now = getNowFormatted();
-    const actorTech = technicians[activeTechnicianId];
+    const actor = resolveActorInfo(req.sessionContext, actorName);
     const assigneeLabel = nextAssignedTo ? technicians[nextAssignedTo].name : 'Sin asignar';
 
     ticket.messages.push({
       id: `msg-${Date.now()}`,
-      author:
-        typeof actorName === 'string' && actorName.trim()
-          ? actorName.trim()
-          : actorTech
-            ? `${actorTech.name} - Soporte TI`
-            : 'Soporte TI',
+      author: actor.author,
       role: 'agent',
       visibility: 'internal',
-      avatar: actorTech ? actorTech.avatar : 'assets/avatar-ana.jpg',
+      avatar: actor.avatar,
       time: now.shortTime,
       datetime: now.iso,
       text: `Asignación actualizada a: ${assigneeLabel}.`,
@@ -445,37 +468,22 @@ async function addTicketMessage(req, res, next) {
       throw createHttpError(404, `No se encontró el ticket ${ticketId}.`);
     }
 
-    const { role, activeTechnicianId, technicians, defaultUser } = req.sessionContext;
+    const { role, activeTechnicianId, technicians, defaultUser, admin } = req.sessionContext;
     const activeTech = technicians[activeTechnicianId];
     const now = getNowFormatted();
+    const actor = resolveActorInfo(req.sessionContext, body.author, body.avatar);
 
     const messageRole =
       body.role === 'agent' || body.role === 'user'
         ? body.role
-        : role === 'technician'
-          ? 'agent'
-          : 'user';
-
-    const defaultAuthor =
-      messageRole === 'agent' && activeTech
-        ? `${activeTech.name} - Soporte TI`
-        : `${defaultUser.name} (Usuario)`;
-
-    const defaultAvatar =
-      messageRole === 'agent' && activeTech ? activeTech.avatar : defaultUser.avatar;
+        : actor.messageRole;
 
     const newMessage = {
       id: `msg-${Date.now()}`,
-      author:
-        typeof body.author === 'string' && body.author.trim()
-          ? body.author.trim()
-          : defaultAuthor,
+      author: actor.author,
       role: messageRole,
       visibility,
-      avatar:
-        typeof body.avatar === 'string' && body.avatar.trim()
-          ? body.avatar.trim()
-          : defaultAvatar,
+      avatar: actor.avatar,
       time: now.shortTime,
       datetime: now.iso,
       text:
@@ -488,9 +496,10 @@ async function addTicketMessage(req, res, next) {
 
     ticket.messages.push(newMessage);
 
+    // Las notas internas nunca alteran estado/asignación ni notifican al usuario final.
     if (visibility === 'public') {
       if (messageRole === 'agent') {
-        if (!ticket.assignedTo && activeTech) {
+        if (!ticket.assignedTo && role === 'technician' && activeTech) {
           ticket.assignedTo = activeTech.id;
         }
         if (ticket.status === 'open') {
@@ -500,11 +509,16 @@ async function addTicketMessage(req, res, next) {
         const prefs = defaultUser.preferences || { notifyReplies: true };
         if (prefs.notifyReplies !== false) {
           const notifications = await readJson('notifications.json', []);
-          const senderName = activeTech ? activeTech.name : 'Soporte TI';
+          const senderName =
+            role === 'admin'
+              ? `${admin?.name || 'Dirección TI'} (Admin)`
+              : activeTech
+                ? `${activeTech.name} (Soporte TI)`
+                : 'Soporte TI';
           notifications.unshift({
             id: `notif-${Date.now()}-${Math.floor(Math.random() * 100)}`,
             ticketId: ticket.id,
-            title: `${senderName} (Soporte TI) respondió en ${ticket.id}`,
+            title: `${senderName} respondió en ${ticket.id}`,
             time: now.shortTime,
             read: false
           });
@@ -571,6 +585,51 @@ async function submitTicketCsat(req, res, next) {
   }
 }
 
+/**
+ * DELETE /api/tickets/:id
+ * Eliminación controlada de incidencias (exclusiva del rol administrador).
+ */
+async function deleteTicket(req, res, next) {
+  try {
+    if (!req.sessionContext || req.sessionContext.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Solo el rol administrador puede eliminar incidencias.'
+      });
+    }
+
+    const ticketId = String(req.params.id || '').trim();
+    const [rawTickets, rawNotifications] = await Promise.all([
+      readJson('tickets.json', []),
+      readJson('notifications.json', [])
+    ]);
+
+    const tickets = Array.isArray(rawTickets) ? rawTickets : [];
+    const notifications = Array.isArray(rawNotifications) ? rawNotifications : [];
+
+    const ticketIndex = tickets.findIndex((t) => t.id === ticketId);
+    if (ticketIndex === -1) {
+      throw createHttpError(404, `No se encontró el ticket ${ticketId}.`);
+    }
+
+    tickets.splice(ticketIndex, 1);
+    const cleanedNotifications = notifications.filter((n) => n.ticketId !== ticketId);
+    const removedNotificationsCount = notifications.length - cleanedNotifications.length;
+
+    await Promise.all([
+      writeJson('tickets.json', tickets),
+      writeJson('notifications.json', cleanedNotifications)
+    ]);
+
+    return res.status(200).json({
+      deleted: true,
+      id: ticketId,
+      removedNotificationsCount
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   listTickets,
   getTicketById,
@@ -578,5 +637,6 @@ module.exports = {
   updateTicketStatus,
   assignTicket,
   addTicketMessage,
-  submitTicketCsat
+  submitTicketCsat,
+  deleteTicket
 };

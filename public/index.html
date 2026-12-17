@@ -27,7 +27,7 @@
             <li class="main-nav__item">
               <a class="main-nav__link" id="nav-home" href="#inicio" data-view="home">Inicio</a>
             </li>
-            <li class="main-nav__item">
+            <li class="main-nav__item" id="desktop-nav-tickets-item">
               <a class="main-nav__link main-nav__link--active" id="nav-tickets" href="#mis-tickets" data-view="tickets" aria-current="page">Mis Tickets</a>
             </li>
             <li class="main-nav__item">
@@ -644,15 +644,24 @@
         <div class="page-header" id="admin-page-header">
           <div>
             <h1 class="page-header__title" id="admin-page-title">Panel Ejecutivo de Administración</h1>
-            <p class="page-header__subtitle" id="admin-page-subtitle">Visibilidad global de incidencias, rendimiento del equipo TIC y supervisión crítica</p>
+            <p class="page-header__subtitle" id="admin-page-subtitle">Visibilidad global de incidencias, balanceo de carga TIC, SLA y supervisión directiva</p>
           </div>
-          <button class="btn btn--secondary" id="admin-refresh-btn" type="button">
-            <span>Actualizar métricas</span>
-          </button>
+          <div class="admin-header-actions">
+            <button class="btn btn--secondary btn--sm" id="admin-export-csv-btn" type="button">
+              <span>Exportar CSV</span>
+            </button>
+            <button class="btn btn--secondary btn--sm" id="admin-print-btn" type="button">
+              <span>Imprimir / PDF</span>
+            </button>
+            <button class="btn btn--primary btn--sm" id="admin-refresh-btn" type="button">
+              <span>Actualizar métricas</span>
+            </button>
+          </div>
         </div>
 
         <div class="admin-error-banner" id="admin-error-banner" role="alert" hidden></div>
 
+        <!-- Fila superior de 4 KPIs globales -->
         <section class="kpi-section" id="admin-kpi-section" aria-label="Indicadores globales de soporte">
           <div class="kpi-grid" id="admin-kpi-grid">
             <article class="kpi-card">
@@ -665,7 +674,7 @@
               <p class="kpi-card__label">Progreso global de resolución</p>
               <p class="kpi-card__value kpi-card__value--accent" id="admin-kpi-resolution-rate">0%</p>
               <div class="admin-progress admin-progress--kpi" aria-hidden="true">
-                <div class="admin-progress__fill" id="admin-kpi-resolution-bar" style="width: 0%;"></div>
+                <div class="admin-progress__fill admin-progress__fill--resolved" id="admin-kpi-resolution-bar" style="width: 0%;"></div>
               </div>
               <p class="admin-kpi__sub" id="admin-kpi-resolution-sub">0 de 0 resueltas</p>
             </article>
@@ -677,18 +686,20 @@
             </article>
 
             <article class="kpi-card">
-              <p class="kpi-card__label">Satisfacción media (CSAT)</p>
+              <p class="kpi-card__label">Satisfacción (CSAT) y Resolución</p>
               <p class="kpi-card__value" id="admin-kpi-csat">—</p>
               <p class="admin-kpi__sub" id="admin-kpi-csat-sub">Sin encuestas registradas</p>
+              <p class="admin-kpi__resolution-time" id="admin-kpi-resolution-time">Tiempo medio de resolución: —</p>
             </article>
           </div>
         </section>
 
+        <!-- Rendimiento y balanceo de carga por técnico TIC -->
         <section class="home-card admin-section-card" aria-labelledby="admin-tech-table-title">
           <div class="admin-section-header">
             <div>
-              <h2 class="home-card__title admin-section-title" id="admin-tech-table-title">Rendimiento por técnico TIC</h2>
-              <p class="admin-section-subtitle">Compara la tasa individual sobre su propia carga y su aporte al total resuelto del equipo</p>
+              <h2 class="home-card__title admin-section-title" id="admin-tech-table-title">Rendimiento y carga por técnico TIC</h2>
+              <p class="admin-section-subtitle">Incluye especialidad, porcentaje de carga activa sobre el total abierto, resolución individual y aporte al equipo</p>
             </div>
           </div>
 
@@ -700,6 +711,7 @@
                   <th scope="col" class="is-num">Asignados</th>
                   <th scope="col" class="is-num">Activos</th>
                   <th scope="col" class="is-num">Resueltos</th>
+                  <th scope="col">% Carga activa</th>
                   <th scope="col">% Resolución individual</th>
                   <th scope="col">% Aporte del equipo</th>
                   <th scope="col" class="is-num">CSAT medio</th>
@@ -710,6 +722,7 @@
           </div>
         </section>
 
+        <!-- Distribuciones semánticas en barras horizontales CSS puro -->
         <section class="admin-breakdowns-grid" aria-label="Distribución de incidencias">
           <article class="home-card">
             <h2 class="home-card__title">Por estado</h2>
@@ -732,30 +745,52 @@
           </article>
         </section>
 
-        <section class="home-card admin-section-card" aria-labelledby="admin-critical-title">
+        <!-- Últimas valoraciones CSAT -->
+        <section class="home-card admin-section-card" id="admin-recent-csat-section" aria-labelledby="admin-recent-csat-title">
+          <div class="admin-section-header">
+            <div>
+              <h2 class="home-card__title admin-section-title" id="admin-recent-csat-title">
+                Últimas valoraciones CSAT <span class="status-badge status-badge--open" id="admin-recent-csat-count">0</span>
+              </h2>
+              <p class="admin-section-subtitle">Feedback reciente dejado por los empleados al cerrarse sus incidencias</p>
+            </div>
+          </div>
+
+          <div class="admin-csat-grid" id="admin-recent-csat-list"></div>
+          <div class="empty-state empty-state--compact" id="admin-recent-csat-empty" hidden>
+            <p class="empty-state__title">Sin encuestas CSAT todavía</p>
+            <p class="empty-state__description">Cuando los usuarios valoren tickets resueltos, verás aquí la puntuación y sus comentarios.</p>
+          </div>
+        </section>
+
+        <!-- Alertas de tickets críticos y SLA -->
+        <section class="home-card admin-section-card" id="admin-critical-section" aria-labelledby="admin-critical-title">
           <div class="admin-section-header">
             <div>
               <h2 class="home-card__title admin-section-title" id="admin-critical-title">
-                Alertas de tickets críticos <span class="status-badge status-badge--waiting" id="admin-critical-count">0</span>
+                Alertas de tickets críticos y SLA <span class="status-badge status-badge--waiting" id="admin-critical-count">0</span>
               </h2>
-              <p class="admin-section-subtitle">Incidencias no resueltas de prioridad Alta abiertas o pendientes de asignar</p>
+              <p class="admin-section-subtitle">Prioriza incidencias con SLA excedido (+24 h en prioridad alta o +72 h sin asignar) y tickets críticos abiertos</p>
             </div>
           </div>
 
           <div class="admin-ticket-rows" id="admin-critical-list"></div>
           <div class="empty-state empty-state--compact" id="admin-critical-empty" hidden>
             <p class="empty-state__title">Sin alertas críticas activas</p>
-            <p class="empty-state__description">No hay incidencias de prioridad alta abiertas o sin asignar en este momento.</p>
+            <p class="empty-state__description">No hay incidencias críticas ni retrasos de SLA pendientes en este momento.</p>
           </div>
         </section>
 
-        <section class="home-card admin-section-card" aria-labelledby="admin-audit-list-title">
+        <!-- Supervisión general con filtros combinables y auditoría -->
+        <section class="home-card admin-section-card" id="admin-supervision-section" aria-labelledby="admin-audit-list-title">
           <div class="admin-section-header admin-section-header--wrap">
             <div>
               <h2 class="home-card__title admin-section-title" id="admin-audit-list-title">Supervisión general y auditoría</h2>
-              <p class="admin-section-subtitle">Reasigna tickets o abre el historial completo incluyendo notas internas de soporte</p>
+              <p class="admin-section-subtitle">Filtra, reasigna, cambia el estado, audita con notas internas o elimina tickets de prueba</p>
             </div>
+          </div>
 
+          <div class="admin-filters-bar" id="admin-filters-bar">
             <div class="search-box admin-audit-search">
               <span class="search-box__icon" aria-hidden="true">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -772,12 +807,40 @@
                 autocomplete="off"
               />
             </div>
+
+            <div class="filter-controls admin-filter-controls">
+              <label class="sr-only" for="admin-filter-status">Filtrar por estado</label>
+              <select class="filter-select" id="admin-filter-status" name="adminStatus">
+                <option value="">Estado</option>
+                <option value="open">Abierto</option>
+                <option value="in-progress">En curso</option>
+                <option value="waiting">Esperando respuesta</option>
+                <option value="resolved">Resuelto</option>
+              </select>
+
+              <label class="sr-only" for="admin-filter-priority">Filtrar por prioridad</label>
+              <select class="filter-select" id="admin-filter-priority" name="adminPriority">
+                <option value="">Prioridad</option>
+              </select>
+
+              <label class="sr-only" for="admin-filter-category">Filtrar por categoría</label>
+              <select class="filter-select" id="admin-filter-category" name="adminCategory">
+                <option value="">Categoría</option>
+              </select>
+
+              <label class="sr-only" for="admin-filter-assignee">Filtrar por técnico</label>
+              <select class="filter-select" id="admin-filter-assignee" name="adminAssignee">
+                <option value="">Técnico</option>
+              </select>
+
+              <button class="filter-btn" id="admin-reset-filters-btn" type="button">Limpiar filtros</button>
+            </div>
           </div>
 
           <div class="admin-ticket-rows" id="admin-all-tickets-list"></div>
           <div class="empty-state empty-state--compact" id="admin-all-tickets-empty" hidden>
             <p class="empty-state__title">Sin resultados</p>
-            <p class="empty-state__description">Ningún ticket coincide con la búsqueda actual.</p>
+            <p class="empty-state__description">Ningún ticket coincide con los filtros seleccionados.</p>
           </div>
         </section>
       </section>
@@ -830,7 +893,7 @@
     </div>
   </main>
 
-  <!-- Modal de auditoría (solo lectura, exclusivo del Administrador) -->
+  <!-- Modal de auditoría directiva (hilo completo + notas internas de Dirección TI) -->
   <div
     class="admin-audit-modal"
     id="admin-audit-modal"
@@ -845,7 +908,7 @@
           <div class="detail-header__id-row">
             <span class="ticket-id-tag" id="admin-audit-modal-id"></span>
             <span class="status-badge" id="admin-audit-modal-status"></span>
-            <span class="status-badge status-badge--resolved">Auditoría (solo lectura)</span>
+            <span class="status-badge status-badge--resolved">Auditoría directiva</span>
           </div>
           <h2 class="help-guide-modal__title" id="admin-audit-modal-title"></h2>
           <p class="detail-header__meta" id="admin-audit-modal-meta"></p>
@@ -873,6 +936,31 @@
         <h3 class="thread-section__title" id="admin-audit-thread-heading">Hilo completo (incluye notas internas)</h3>
         <div class="ticket-thread" id="admin-audit-thread"></div>
       </section>
+
+      <form class="reply-form admin-audit-note-form" id="admin-audit-note-form" aria-label="Añadir nota interna directiva">
+        <div class="form-group">
+          <label class="form-label" for="admin-audit-note-textarea">
+            Nota interna de Dirección TI (visible solo para soporte TIC, invisible para el empleado)
+          </label>
+          <textarea
+            class="reply-form__textarea admin-audit-note-textarea"
+            id="admin-audit-note-textarea"
+            name="adminInternalNote"
+            placeholder="Escribe una indicación de prioridad o seguimiento para el equipo técnico..."
+          ></textarea>
+        </div>
+
+        <p class="admin-audit-note-feedback" id="admin-audit-note-feedback" role="status" hidden></p>
+
+        <div class="reply-form__footer">
+          <button class="btn btn--danger-outline btn--sm" id="admin-audit-delete-btn" type="button">
+            Eliminar ticket
+          </button>
+          <button class="btn btn--primary btn--sm" id="admin-audit-note-submit-btn" type="submit">
+            Guardar nota interna
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1013,7 +1101,7 @@
         </a>
       </li>
 
-      <li class="bottom-nav__item">
+      <li class="bottom-nav__item" id="mobile-nav-tickets-item">
         <a class="bottom-nav__link bottom-nav__link--active" id="mobile-nav-tickets" href="#mis-tickets" data-view="tickets" aria-current="page">
           <span aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1024,7 +1112,7 @@
         </a>
       </li>
 
-      <li class="bottom-nav__item">
+      <li class="bottom-nav__item" id="mobile-nav-create-item">
         <a class="bottom-nav__link" id="mobile-nav-crear-ticket" href="#nuevo-ticket">
           <span aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
