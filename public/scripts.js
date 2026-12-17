@@ -178,12 +178,17 @@ const state = {
 async function apiFetch(endpoint, options = {}) {
   const activeRole = state.authenticatedSession?.role || requestedRoleHeader;
   const activeTech = state.authenticatedSession?.activeTechnicianId || requestedTechHeader;
+  const activeUserEmail =
+    activeRole === 'user'
+      ? state.authenticatedSession?.profile?.email || state.user?.email || ''
+      : '';
 
   const headers = {
     Accept: 'application/json',
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(activeRole ? { 'x-ticketjc-role': activeRole } : {}),
     ...(activeTech ? { 'x-tech-id': activeTech } : {}),
+    ...(activeUserEmail ? { 'x-user-email': activeUserEmail } : {}),
     ...(options.headers || {})
   };
 
@@ -728,9 +733,10 @@ function applyRoleNavigationVisibility() {
   const isTech = state.sessionRole === 'technician';
   const isAdmin = state.sessionRole === 'admin';
 
-  // Ocultar "Mis Tickets" y botones de alta rápida cuando entra Dirección TI
-  if (dom.desktopNavTicketsItem) dom.desktopNavTicketsItem.hidden = isAdmin;
-  if (dom.mobileNavTicketsItem) dom.mobileNavTicketsItem.hidden = isAdmin;
+  // Ocultar "Mis Tickets" para Admin y Técnico TIC; ocultar creación rápida para Admin
+  const hideTicketsTab = isAdmin || isTech;
+  if (dom.desktopNavTicketsItem) dom.desktopNavTicketsItem.hidden = hideTicketsTab;
+  if (dom.mobileNavTicketsItem) dom.mobileNavTicketsItem.hidden = hideTicketsTab;
   if (dom.mobileNavCreateItem) dom.mobileNavCreateItem.hidden = isAdmin;
   if (dom.homeNewTicketBtn) dom.homeNewTicketBtn.hidden = isAdmin;
   if (dom.helpNewTicketBtn) dom.helpNewTicketBtn.hidden = isAdmin;
@@ -907,8 +913,9 @@ function renderHomeView() {
       ).length;
       dom.homeGreeting.textContent = `Hola, ${state.user.name}. Hay ${unassignedCount} ticket(s) sin asignar y ${mineCount} asignado(s) en curso.`;
     } else {
-      const waitingCount = state.tickets.filter((t) => t.status === 'waiting').length;
-      const openCount = state.tickets.filter((t) => t.status === 'open' || t.status === 'in-progress').length;
+      const myTickets = getOwnUserTickets();
+      const waitingCount = myTickets.filter((t) => t.status === 'waiting').length;
+      const openCount = myTickets.filter((t) => t.status === 'open' || t.status === 'in-progress').length;
       dom.homeGreeting.textContent = `Hola, ${state.user.name}. Tienes ${openCount} incidencia(s) activa(s) y ${waitingCount} esperando tu respuesta.`;
     }
   }
@@ -1146,6 +1153,22 @@ function toggleProfileMenu() {
 // 9. LISTADO Y FILTROS (USUARIO FINAL)
 // ============================================================================
 
+function isTicketOwnedByActiveUser(ticket) {
+  const myEmail = normalizeText(state.user?.email || '');
+  const myName = normalizeText(state.user?.name || '');
+  const ticketEmail = normalizeText(ticket?.requesterEmail || '');
+  const ticketName = normalizeText(ticket?.requesterName || '');
+
+  if (myEmail && ticketEmail === myEmail) return true;
+  if (myName && ticketName === myName) return true;
+  return false;
+}
+
+function getOwnUserTickets() {
+  if (state.sessionRole !== 'user') return state.tickets;
+  return state.tickets.filter((ticket) => isTicketOwnedByActiveUser(ticket));
+}
+
 function syncFilterInputs() {
   if (dom.ticketSearchInput) dom.ticketSearchInput.value = state.searchQuery;
   if (dom.globalSearchInput) dom.globalSearchInput.value = state.searchQuery;
@@ -1165,7 +1188,8 @@ function resetUserFilters() {
 
 function getFilteredTickets() {
   const queryNorm = normalizeText(state.searchQuery);
-  return state.tickets.filter((ticket) => {
+  const baseTickets = getOwnUserTickets();
+  return baseTickets.filter((ticket) => {
     if (state.activeTab !== 'all' && ticket.status !== state.activeTab) return false;
     if (state.categoryFilter && ticket.category !== state.categoryFilter) return false;
     if (state.priorityFilter && ticket.priority !== state.priorityFilter) return false;
@@ -1181,8 +1205,9 @@ function getFilteredTickets() {
 }
 
 function renderKPIsAndCounts() {
-  const counts = { all: state.tickets.length, open: 0, 'in-progress': 0, waiting: 0, resolved: 0 };
-  state.tickets.forEach((ticket) => {
+  const baseTickets = getOwnUserTickets();
+  const counts = { all: baseTickets.length, open: 0, 'in-progress': 0, waiting: 0, resolved: 0 };
+  baseTickets.forEach((ticket) => {
     if (Object.prototype.hasOwnProperty.call(counts, ticket.status)) counts[ticket.status] += 1;
   });
   if (dom.kpiOpen) dom.kpiOpen.textContent = String(counts.open);
@@ -1215,7 +1240,7 @@ function renderTicketList() {
   if (filtered.length === 0) {
     if (dom.ticketListEmptyState) {
       dom.ticketListEmptyState.hidden = false;
-      const hasAnyTickets = state.tickets.length > 0;
+      const hasAnyTickets = getOwnUserTickets().length > 0;
       if (dom.ticketListEmptyTitle) {
         dom.ticketListEmptyTitle.textContent = hasAnyTickets
           ? 'Ningún ticket coincide con los filtros actuales'
@@ -1316,7 +1341,7 @@ function renderTicketList() {
     dom.ticketList.appendChild(card);
   });
 
-  renderTicketDetail(state.tickets.find((t) => t.id === state.selectedTicketId) || null);
+  renderTicketDetail(filtered.find((t) => t.id === state.selectedTicketId) || null);
 }
 
 // ============================================================================
@@ -2507,9 +2532,9 @@ async function handleCreateTicketSubmit(event) {
       method: 'POST',
       body: JSON.stringify({
         subject, category, priority, description, dynamicFields, attachments,
-        requesterName: state.defaultUser.name,
-        requesterDepartment: state.defaultUser.department,
-        requesterEmail: state.defaultUser.email
+        requesterName: state.user.name,
+        requesterDepartment: state.user.department,
+        requesterEmail: state.user.email
       })
     });
     upsertTicketInState(data.ticket);
@@ -2682,7 +2707,8 @@ async function loadAuthenticatedWorkspace() {
   if (state.sessionRole === 'admin') loaders.push(fetchAdminMetrics());
   await Promise.all(loaders);
 
-  state.selectedTicketId = state.tickets[0]?.id ?? null;
+  const initialTicketsForUser = getOwnUserTickets();
+  state.selectedTicketId = initialTicketsForUser[0]?.id ?? null;
   state.techSelectedTicketId = state.tickets[0]?.id ?? null;
 
   renderNotifications();

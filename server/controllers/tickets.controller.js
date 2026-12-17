@@ -67,6 +67,17 @@ function matchesQueue(ticket, queue, activeTechId) {
   return true;
 }
 
+function isTicketOwnedByUser(ticket, userEmail, userName) {
+  const ticketEmail = String(ticket?.requesterEmail || '').trim().toLowerCase();
+  const ticketName = String(ticket?.requesterName || '').trim().toLowerCase();
+  const cleanEmail = String(userEmail || '').trim().toLowerCase();
+  const cleanName = String(userName || '').trim().toLowerCase();
+
+  if (cleanEmail && ticketEmail === cleanEmail) return true;
+  if (cleanName && ticketName === cleanName) return true;
+  return false;
+}
+
 function computeCountsAndKpis(tickets, activeTechId) {
   const kpis = {
     unassigned: tickets.filter((t) => !t.assignedTo && t.status !== 'resolved').length,
@@ -159,8 +170,19 @@ function resolveActorInfo(sessionContext, explicitActorName, explicitAvatar) {
  */
 async function listTickets(req, res, next) {
   try {
-    const tickets = await readJson('tickets.json', []);
-    const { role, activeTechnicianId, technicians } = req.sessionContext;
+    const allTickets = await readJson('tickets.json', []);
+    const { role, activeTechnicianId, technicians, defaultUser } = req.sessionContext;
+
+    const currentUserEmail = String(
+      req.headers['x-user-email'] || defaultUser?.email || ''
+    ).trim();
+    const currentUserName = String(defaultUser?.name || '').trim();
+
+    // Si es rol usuario, solo se consideran sus propios tickets para listado y contadores
+    const scopedTickets =
+      role === 'user'
+        ? allTickets.filter((ticket) => isTicketOwnedByUser(ticket, currentUserEmail, currentUserName))
+        : allTickets;
 
     const requestedTechId =
       typeof req.query.techId === 'string' && technicians[req.query.techId]
@@ -190,9 +212,9 @@ async function listTickets(req, res, next) {
     const assignee = typeof req.query.assignee === 'string' ? req.query.assignee.trim() : '';
     const queryNorm = normalizeText(req.query.q || '');
 
-    const { counts, kpis } = computeCountsAndKpis(tickets, requestedTechId);
+    const { counts, kpis } = computeCountsAndKpis(scopedTickets, requestedTechId);
 
-    const filtered = tickets.filter((ticket) => {
+    const filtered = scopedTickets.filter((ticket) => {
       if (role === 'technician' && !matchesQueue(ticket, queue, requestedTechId)) {
         return false;
       }
@@ -244,6 +266,16 @@ async function getTicketById(req, res, next) {
 
     if (!ticket) {
       throw createHttpError(404, `No se encontró el ticket ${ticketId}.`);
+    }
+
+    if (req.sessionContext?.role === 'user') {
+      const currentUserEmail = String(
+        req.headers['x-user-email'] || req.sessionContext.defaultUser?.email || ''
+      ).trim();
+      const currentUserName = String(req.sessionContext.defaultUser?.name || '').trim();
+      if (!isTicketOwnedByUser(ticket, currentUserEmail, currentUserName)) {
+        throw createHttpError(403, 'No tienes permiso para consultar este ticket.');
+      }
     }
 
     res.status(200).json({ ticket });
@@ -352,7 +384,6 @@ async function updateTicketStatus(req, res, next) {
     }
 
     ticket.status = status;
-    // Registrar fecha ISO al resolver; limpiar al reabrir o cambiar a otro estado.
     ticket.resolvedAt = status === 'resolved' ? new Date().toISOString() : null;
 
     const now = getNowFormatted();
@@ -496,7 +527,6 @@ async function addTicketMessage(req, res, next) {
 
     ticket.messages.push(newMessage);
 
-    // Las notas internas nunca alteran estado/asignación ni notifican al usuario final.
     if (visibility === 'public') {
       if (messageRole === 'agent') {
         if (!ticket.assignedTo && role === 'technician' && activeTech) {
@@ -587,7 +617,6 @@ async function submitTicketCsat(req, res, next) {
 
 /**
  * DELETE /api/tickets/:id
- * Eliminación controlada de incidencias (exclusiva del rol administrador).
  */
 async function deleteTicket(req, res, next) {
   try {
