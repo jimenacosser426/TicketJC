@@ -95,9 +95,46 @@ const FALLBACK_USER = {
 // ============================================================================
 
 const SESSION_STORAGE_KEY = 'ticketjc_session_v1';
+const THEME_STORAGE_KEY = 'ticketjc_theme_v1';
 const urlParams = new URLSearchParams(window.location.search);
 const requestedRoleHeader = urlParams.get('role') || '';
 const requestedTechHeader = urlParams.get('tech') || '';
+
+function applyThemeMode(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  const toggleBtn = dom.themeToggleBtn || document.getElementById('theme-toggle-btn');
+  const toggleIcon = dom.themeToggleIcon || document.getElementById('theme-toggle-icon');
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-pressed', String(isDark));
+    toggleBtn.setAttribute('title', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  }
+  if (toggleIcon) {
+    toggleIcon.textContent = isDark ? '☀' : '☾';
+  }
+}
+
+function initThemeToggle() {
+  let savedTheme = 'light';
+  try {
+    savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+  } catch {
+    savedTheme = 'light';
+  }
+  applyThemeMode(savedTheme === 'dark' ? 'dark' : 'light');
+
+  const toggleBtn = dom.themeToggleBtn || document.getElementById('theme-toggle-btn');
+  toggleBtn?.addEventListener('click', () => {
+    const currentIsDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const nextTheme = currentIsDark ? 'light' : 'dark';
+    applyThemeMode(nextTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Ignorar errores de acceso a localStorage
+    }
+  });
+}
 
 function loadSavedSession() {
   try {
@@ -324,6 +361,8 @@ const dom = {
   globalSearchForm: document.getElementById('global-search-form'),
   globalSearchInput: document.getElementById('global-search-input'),
   helpButton: document.getElementById('help-button'),
+  themeToggleBtn: document.getElementById('theme-toggle-btn'),
+  themeToggleIcon: document.getElementById('theme-toggle-icon'),
 
   notificationsWrapper: document.getElementById('notifications-wrapper'),
   notificationsButton: document.getElementById('notifications-button'),
@@ -2562,6 +2601,7 @@ async function handleCreateTicketSubmit(event) {
 // ============================================================================
 
 function bindEvents() {
+  initThemeToggle();
   dom.loginForm?.addEventListener('submit', handleLoginSubmit);
 
   document.querySelectorAll('[data-view]').forEach((link) => {
